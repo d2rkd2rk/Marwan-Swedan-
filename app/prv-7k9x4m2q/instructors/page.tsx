@@ -4,7 +4,7 @@ import Link from 'next/link';
 
 type Item={id:string;name:string;email:string;username:string;role:string};
 type Course={id:string;title:string;published:boolean};
-type Assignment={id:string;user_id:string;course_id:string;name:string;username:string;course_title:string};
+type Assignment={id:string;user_id:string;course_id:string;name:string;email:string;username:string;course_title:string};
 type Upload={id:string;title:string;file_url:string;file_name:string;status:string;instructor_name:string;course_title:string;course_id:string;created_at:string};
 export default function InstructorsAdmin(){
  const [users,setUsers]=useState<Item[]>([]),[courses,setCourses]=useState<Course[]>([]),[assignments,setAssignments]=useState<Assignment[]>([]),[uploads,setUploads]=useState<Upload[]>([]);
