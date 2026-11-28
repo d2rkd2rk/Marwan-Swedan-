@@ -352,35 +352,16 @@ export default function CoursePage({params}:{params:Promise<{slug:string}>}){
                 </div>
                 <span className="tag">Protected</span>
               </div>
-              {(data.quizzes||[]).filter((quiz:any)=>quiz.after_lesson_id===l.id).map((quiz:any)=>{
-                const result=quizResults[quiz.id];
-                const answers=quizAnswers[quiz.id]||{};
-                return <div className="card" key={quiz.id} style={{margin:'14px 0 18px',padding:20,border:'1px solid rgba(198,166,106,.28)'}}>
-                  <div className="eyebrow">Course quiz</div>
-                  <h3 style={{margin:'6px 0 8px'}}>{quiz.title}</h3>
-                  <p className="small muted">{quiz.questions.length} questions · Total grade: {Number(quiz.total_grade)} · Pass mark: {quiz.passing_percentage}%</p>
-                  {result?<div style={{marginTop:14}}>
-                    <div style={{fontSize:28,fontWeight:800}}>{Number(result.score).toFixed(2)} / {Number(result.totalGrade).toFixed(2)}</div>
-                    <p className="small muted">{result.correctCount} correct out of {result.totalQuestions} · {Number(result.percentage).toFixed(1)}%</p>
-                    <span className="tag" style={{borderColor:result.passed?'#3b9b70':'#b77936',color:result.passed?'#6ee7b7':'#fbbf24'}}>{result.passed?'Passed':'Not passed'}</span>
-                    <div className="actions" style={{marginTop:14}}><button className="btn" type="button" onClick={()=>{setQuizResults(prev=>{const next={...prev};delete next[quiz.id];return next});setQuizAnswers(prev=>({...prev,[quiz.id]:{}}));setQuizErrors(prev=>({...prev,[quiz.id]:''}))}}>Try again</button></div>
-                  </div>:<>
-                    <div style={{display:'grid',gap:16,marginTop:16}}>
-                      {quiz.questions.map((question:any,index:number)=><div key={question.id}>
-                        <b>{index+1}. {question.prompt}</b>
-                        <div style={{display:'grid',gap:9,marginTop:10}}>
-                          {(question.options||[]).map((option:string,optionIndex:number)=><label key={optionIndex} style={{display:'flex',alignItems:'center',gap:10,cursor:'pointer'}}>
-                            <input type="radio" name={`quiz-${quiz.id}-${question.id}`} checked={answers[question.id]===option} onChange={()=>setQuizAnswers(prev=>({...prev,[quiz.id]:{...(prev[quiz.id]||{}),[question.id]:option}}))}/>
-                            <span>{option}</span>
-                          </label>)}
-                        </div>
-                      </div>)}
-                    </div>
-                    {quizErrors[quiz.id]&&<p className="small" role="alert" style={{color:'#fca5a5'}}>{quizErrors[quiz.id]}</p>}
-                    <div className="actions" style={{marginTop:18}}><button className="btn primary" type="button" disabled={Boolean(quizBusy[quiz.id])} onClick={()=>submitQuiz(quiz)}>{quizBusy[quiz.id]?'Submitting…':'Submit quiz'}</button></div>
-                  </>}
-                </div>;
-              })}
+              {(data.quizzes||[]).filter((quiz:any)=>quiz.after_lesson_id===l.id).map((quiz:any)=>(
+                <article className="card" key={quiz.id} style={{margin:'12px 0 16px',padding:'14px 18px',border:'1px solid rgba(198,166,106,.25)',display:'flex',alignItems:'center',justifyContent:'space-between',gap:14,flexWrap:'wrap'}}>
+                  <div style={{minWidth:0,flex:'1 1 220px'}}>
+                    <div className="eyebrow">Course quiz</div>
+                    <h3 style={{margin:'5px 0'}}>{quiz.title}</h3>
+                    <p className="small muted" style={{margin:0}}>{(quiz.questions||[]).length} questions · Total grade: {Number(quiz.total_grade)} · Pass mark: {quiz.passing_percentage}%</p>
+                  </div>
+                  <Link className="btn primary" href={`/course/${slug}/quiz/${quiz.id}`}>Open quiz</Link>
+                </article>
+              ))}
             </>;
             })}
           </div>
