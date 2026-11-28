@@ -304,3 +304,35 @@
 .departmentChecks label{display:flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;color:var(--muted);font-size:12px;cursor:pointer}
 .departmentChecks input{accent-color:#d2b477}
 @media(max-width:600px){.departmentRow{align-items:flex-start}.departmentRow>.actions{width:100%}.departmentRow>.actions .btn{flex:1}.departmentAssignmentHead>.btn{width:100%}}
+
+
+/* Quiz editor: keep typed question and option text readable on dark surfaces */
+.quizManagement{color-scheme:dark}
+.quizManagement .field input:not([type="radio"]),
+.quizManagement .field textarea,
+.quizManagement .field select,
+.quizManagement input:not([type="radio"]),
+.quizManagement textarea,
+.quizManagement select{
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  caret-color:#e0c98f;
+  background-color:#071520!important;
+  border-color:#62583f!important;
+}
+.quizManagement .field input::placeholder,
+.quizManagement .field textarea::placeholder,
+.quizManagement input::placeholder,
+.quizManagement textarea::placeholder{
+  color:#a9a49a!important;
+  -webkit-text-fill-color:#a9a49a!important;
+  opacity:1;
+}
+.quizManagement input:focus,
+.quizManagement textarea:focus,
+.quizManagement select:focus{
+  border-color:#e0c98f!important;
+  box-shadow:0 0 0 3px rgba(224,201,143,.16)!important;
+  outline:none;
+}
+.quizManagement input[type="radio"]{accent-color:#d2b477}
