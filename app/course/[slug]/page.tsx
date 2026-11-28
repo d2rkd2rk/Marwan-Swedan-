@@ -42,6 +42,10 @@ export default function CoursePage({params}:{params:Promise<{slug:string}>}){
   const [couponBusy,setCouponBusy]=useState(false);
   const [couponRequestBusy,setCouponRequestBusy]=useState(false);
   const [isReviewAdmin,setIsReviewAdmin]=useState(false);
+  const [quizAnswers,setQuizAnswers]=useState<Record<string,Record<string,string>>>({});
+  const [quizResults,setQuizResults]=useState<Record<string,any>>({});
+  const [quizBusy,setQuizBusy]=useState<Record<string,boolean>>({});
+  const [quizErrors,setQuizErrors]=useState<Record<string,string>>({});
   const lastSaved=useRef<Record<string,number>>({});
   const watchSessions=useRef<Record<string,string>>({});
   const watchHeartbeatInFlight=useRef<Record<string,boolean>>({});
@@ -227,6 +231,23 @@ export default function CoursePage({params}:{params:Promise<{slug:string}>}){
       setReviews(prev=>prev.filter(x=>x.id!==id));
     }catch(e:any){setReviewMessage(e.message||'Could not delete review.');}
   };
+  const submitQuiz=async(quiz:any)=>{
+    if(quizBusy[quiz.id]||quizResults[quiz.id])return;
+    const answers=quizAnswers[quiz.id]||{};
+    if((quiz.questions||[]).some((question:any)=>!answers[question.id])){
+      setQuizErrors(prev=>({...prev,[quiz.id]:'Please answer every question before submitting.'}));
+      return;
+    }
+    setQuizBusy(prev=>({...prev,[quiz.id]:true}));setQuizErrors(prev=>({...prev,[quiz.id]:''}));
+    try{
+      const response=await fetch(`/api/quizzes/${quiz.id}/submit`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({answers})});
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.error||'Could not submit quiz.');
+      setQuizResults(prev=>({...prev,[quiz.id]:result}));
+    }catch(error:any){setQuizErrors(prev=>({...prev,[quiz.id]:error.message||'Could not submit quiz.'}));}
+    finally{setQuizBusy(prev=>({...prev,[quiz.id]:false}));}
+  };
+
   const ask=async(message?:string)=>{
     const question=(message??q).trim();
     if(!question||busy)return;
@@ -330,7 +351,37 @@ export default function CoursePage({params}:{params:Promise<{slug:string}>}){
                   </div>
                 </div>
                 <span className="tag">Protected</span>
-              </div>;
+              </div>
+              {(data.quizzes||[]).filter((quiz:any)=>quiz.after_lesson_id===l.id).map((quiz:any)=>{
+                const result=quizResults[quiz.id];
+                const answers=quizAnswers[quiz.id]||{};
+                return <div className="card" key={quiz.id} style={{margin:'14px 0 18px',padding:20,border:'1px solid rgba(198,166,106,.28)'}}>
+                  <div className="eyebrow">Course quiz</div>
+                  <h3 style={{margin:'6px 0 8px'}}>{quiz.title}</h3>
+                  <p className="small muted">{quiz.questions.length} questions · Total grade: {Number(quiz.total_grade)} · Pass mark: {quiz.passing_percentage}%</p>
+                  {result?<div style={{marginTop:14}}>
+                    <div style={{fontSize:28,fontWeight:800}}>{Number(result.score).toFixed(2)} / {Number(result.totalGrade).toFixed(2)}</div>
+                    <p className="small muted">{result.correctCount} correct out of {result.totalQuestions} · {Number(result.percentage).toFixed(1)}%</p>
+                    <span className="tag" style={{borderColor:result.passed?'#3b9b70':'#b77936',color:result.passed?'#6ee7b7':'#fbbf24'}}>{result.passed?'Passed':'Not passed'}</span>
+                    <div className="actions" style={{marginTop:14}}><button className="btn" type="button" onClick={()=>{setQuizResults(prev=>{const next={...prev};delete next[quiz.id];return next});setQuizAnswers(prev=>({...prev,[quiz.id]:{}}));setQuizErrors(prev=>({...prev,[quiz.id]:''}))}}>Try again</button></div>
+                  </div>:<>
+                    <div style={{display:'grid',gap:16,marginTop:16}}>
+                      {quiz.questions.map((question:any,index:number)=><div key={question.id}>
+                        <b>{index+1}. {question.prompt}</b>
+                        <div style={{display:'grid',gap:9,marginTop:10}}>
+                          {(question.options||[]).map((option:string,optionIndex:number)=><label key={optionIndex} style={{display:'flex',alignItems:'center',gap:10,cursor:'pointer'}}>
+                            <input type="radio" name={`quiz-${quiz.id}-${question.id}`} checked={answers[question.id]===option} onChange={()=>setQuizAnswers(prev=>({...prev,[quiz.id]:{...(prev[quiz.id]||{}),[question.id]:option}}))}/>
+                            <span>{option}</span>
+                          </label>)}
+                        </div>
+                      </div>)}
+                    </div>
+                    {quizErrors[quiz.id]&&<p className="small" role="alert" style={{color:'#fca5a5'}}>{quizErrors[quiz.id]}</p>}
+                    <div className="actions" style={{marginTop:18}}><button className="btn primary" type="button" disabled={Boolean(quizBusy[quiz.id])} onClick={()=>submitQuiz(quiz)}>{quizBusy[quiz.id]?'Submitting…':'Submit quiz'}</button></div>
+                  </>}
+                </div>;
+              })}
+            </>;
             })}
           </div>
           <div className="ai">
