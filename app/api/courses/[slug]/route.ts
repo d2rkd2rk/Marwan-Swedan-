@@ -2,6 +2,7 @@ import {NextResponse} from 'next/server';
 import db from '@/lib/db';
 import {requireUser} from '@/lib/auth';
 import {ensurePathTables,hasCourseAccess,hasCourseAccessViaPath,hasStandaloneCourseAccess} from '@/lib/pathAccess';
+import {ensureQuizSchema} from '@/lib/quizzes';
 
 function parseWatchRanges(value:unknown):any[]{
   if(Array.isArray(value))return value;
@@ -25,6 +26,14 @@ export async function GET(_:Request,{params}:{params:Promise<{slug:string}>}){
     let enrolled=isAdmin;
     if(!enrolled)enrolled=await hasCourseAccess(user.id,course.id);
     const lessons=await db`select id,title,slug,position,duration_minutes,published,video_url,file_url,file_name from lessons where course_id=${course.id} and published=true order by position asc`;
+    let quizzes:any[]=[];
+    if(enrolled){
+      await ensureQuizSchema();
+      const quizRows=await db`select id,title,total_grade,passing_percentage,after_lesson_id from quizzes where course_id=${course.id} and published=true order by created_at asc`;
+      const quizIds=quizRows.map((quiz:any)=>quiz.id);
+      const questionRows=quizIds.length?await db`select id,quiz_id,position,question_type,prompt,options from quiz_questions where quiz_id=any(${quizIds}::uuid[]) order by position asc`:[];
+      quizzes=quizRows.map((quiz:any)=>({...quiz,questions:questionRows.filter((question:any)=>question.quiz_id===quiz.id).map((question:any)=>({id:question.id,type:question.question_type,prompt:question.prompt,options:question.options}))}));
+    }
     const safeLessons=enrolled?lessons:lessons.map((l:any)=>({id:l.id,title:l.title,slug:l.slug,position:l.position,duration_minutes:l.duration_minutes,published:l.published}));
     let progress:any[]=[];
     if(enrolled){
@@ -35,7 +44,7 @@ export async function GET(_:Request,{params}:{params:Promise<{slug:string}>}){
       progress=rows.map((row:any)=>{const ranges=parseWatchRanges(row.watch_ranges);const watchedSeconds=ranges.reduce((sum:number,r:any)=>sum+Math.max(0,Number(r[1])-Number(r[0])),0);return {...row,watched_seconds:Math.floor(watchedSeconds),watch_percent:row.duration_seconds?Math.min(100,Math.floor(watchedSeconds/row.duration_seconds*100)):0,watch_ranges:undefined}});
     }
     const certificateBlockedByPath=!isAdmin&&!isInstructor&&!(await hasStandaloneCourseAccess(user.id,course.id))&&await hasCourseAccessViaPath(user.id,course.id);
-    return NextResponse.json({course:{...course,ai_context:undefined},lessons:safeLessons,progress,enrolled,isInstructor,requiresPurchase:!course.is_free&&!enrolled,certificateBlockedByPath});
+    return NextResponse.json({course:{...course,ai_context:undefined},lessons:safeLessons,quizzes,progress,enrolled,isInstructor,requiresPurchase:!course.is_free&&!enrolled,certificateBlockedByPath});
   }catch(e:any){return NextResponse.json({error:'Authentication required'},{status:401})}
 }
 
