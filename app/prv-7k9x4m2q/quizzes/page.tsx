@@ -78,13 +78,13 @@ export default function QuizManagement(){
     <nav className="nav"><Link className="brand" href="/">PROVENRA</Link><div className="navlinks"><Link href="/prv-7k9x4m2q">Admin dashboard</Link><Link href="/courses">Academy</Link></div></nav>
     <section className="dash">
       <div className="eyebrow">Creator Console</div><h1>Quiz Management</h1>
-      <p className="muted">Create simple multiple-choice and true/false quizzes, then place each quiz after any lesson.</p>
+      <p className="muted">Create simple multiple-choice and true/false quizzes, then place each quiz after any published lesson. Quizzes never block later lessons.</p>
       {message&&<div className="success" role="status">{message}</div>}
       <div className="card">
         <div className="field"><label>Course</label><select value={courseId} onChange={e=>{setCourseId(e.target.value);reset()}}><option value="">Choose a course</option>{courses.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select></div>
         <div className="field"><label>{editingId?'Edit quiz':'Quiz title'}</label><input value={title} onChange={e=>setTitle(e.target.value)} placeholder="e.g. SOC Fundamentals Quiz"/></div>
         <div className="grid">
-          <div className="field"><label>Show after lesson</label><select value={afterLessonId} onChange={e=>setAfterLessonId(e.target.value)}><option value="">Choose a lesson</option>{lessons.map(l=><option key={l.id} value={l.id}>{l.position}. {l.title}</option>)}</select></div>
+          <div className="field"><label>Show after lesson</label><select value={afterLessonId} onChange={e=>setAfterLessonId(e.target.value)}><option value="">Choose a lesson</option>{lessons.filter(l=>l.published).map(l=><option key={l.id} value={l.id}>{l.position}. {l.title}</option>)}</select></div>
           <div className="field"><label>Total exam grade</label><input type="number" min="0.01" step="0.01" value={totalGrade} onChange={e=>setTotalGrade(e.target.value)}/></div>
           <div className="field"><label>Passing percentage (%)</label><input type="number" min="0" max="100" step="1" value={passingPercentage} onChange={e=>setPassingPercentage(e.target.value)}/></div>
           <div className="field"><label>Publishing</label><select value={published?'published':'draft'} onChange={e=>setPublished(e.target.value==='published')}><option value="published">Published</option><option value="draft">Draft</option></select></div>
