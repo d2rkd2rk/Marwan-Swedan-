@@ -57,7 +57,22 @@ export default function InstructorsAdmin(){
    </div>
    <div className="card">
     <div className="cardHead"><div><div className="eyebrow">Current permissions</div><h3>Assigned instructors</h3></div><span className="statusPill">{assignments.length} assignments</span></div>
-    {assignments.length===0?<p className="muted">No instructors assigned yet.</p>:<div className="lessonList">{assignments.map(item=><div className="lessonRow" key={item.id}><div className="lessonInfo"><b>{item.name} · @{item.username}</b><small>{item.course_title}</small></div><button className="btn" disabled={busy} onClick={()=>changeAccess('revoke',item.user_id,item.course_id)}>Revoke</button></div>)}</div>}
+    {assignments.length===0?<p className="muted">No instructors assigned yet.</p>:<div style={{display:'grid',gap:12}}>
+     {assignments.map(item=><div key={item.id} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto',alignItems:'center',gap:16,padding:'16px',border:'1px solid var(--line)',borderRadius:12,background:'rgba(255,255,255,.025)'}}>
+      <div style={{display:'grid',gap:9,minWidth:0}}>
+       <div style={{display:'flex',alignItems:'center',gap:9,flexWrap:'wrap'}}>
+        <strong style={{fontSize:16,lineHeight:1.4,color:'var(--ink)',overflowWrap:'anywhere'}}>{item.name||'Unnamed instructor'}</strong>
+        <span style={{fontSize:12,color:'var(--muted)'}}>{item.username?'@'+item.username:'Username unavailable'}</span>
+       </div>
+       <div style={{fontSize:12,color:'var(--muted)',overflowWrap:'anywhere'}}>{item.email||'No email address'}</div>
+       <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+        <span style={{fontSize:10,fontWeight:800,letterSpacing:'.1em',textTransform:'uppercase',color:'var(--accent)'}}>Assigned course</span>
+        <span style={{fontSize:14,fontWeight:700,color:'var(--ink)',overflowWrap:'anywhere'}}>{item.course_title||'Course title unavailable'}</span>
+       </div>
+      </div>
+      <button className="btn" disabled={busy} onClick={()=>changeAccess('revoke',item.user_id,item.course_id)}>Revoke</button>
+     </div>)}
+    </div>}
    </div>
    <div className="card">
     <div className="cardHead"><div><div className="eyebrow">Video approval</div><h3>Pending submissions</h3></div><span className="statusPill">{pending.length} pending</span></div>
