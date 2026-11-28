@@ -12,6 +12,7 @@ function normalizeQuestions(value:any){
     if(!prompt)throw new Error('Every question needs question text.');
     const options=type==='true_false'?['True','False']:(Array.isArray(item.options)?item.options.map((x:any)=>String(x||'').trim()).filter(Boolean):[]);
     if(type==='multiple_choice'&&(options.length<2||options.length>6))throw new Error('Multiple-choice questions need 2 to 6 non-empty options.');
+    if(type==='multiple_choice'&&new Set(options).size!==options.length)throw new Error('Multiple-choice options must be different.');
     const correct=String(item.correctAnswer||'');
     if(!options.includes(correct))throw new Error('Choose a valid correct answer for every question.');
     return {type,prompt,options,correct,position:index+1};
@@ -44,7 +45,7 @@ export async function POST(request:Request){
     if(!Number.isFinite(totalGrade)||totalGrade<=0||totalGrade>10000)return NextResponse.json({error:'Total grade must be greater than 0.'},{status:400});
     if(!Number.isInteger(passingPercentage)||passingPercentage<0||passingPercentage>100)return NextResponse.json({error:'Passing percentage must be between 0 and 100.'},{status:400});
     const questions=normalizeQuestions(body.questions);
-    const validLesson=await db`select id from lessons where id=${lessonId} and course_id=${courseId} limit 1`;
+    const validLesson=await db`select id from lessons where id=${lessonId} and course_id=${courseId} and published=true limit 1`;
     if(!validLesson.length)return NextResponse.json({error:'The selected lesson does not belong to this course.'},{status:400});
     let quizId=id;
     await db.begin(async tx=>{
