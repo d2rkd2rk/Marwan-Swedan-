@@ -71,7 +71,7 @@ export default function QuizManagement(){
     setMessage('Quiz deleted.');if(editingId===id)reset();await load(courseId);
   };
 
-  if(user===null)return <main><div className="shell"><p className="muted">Checking administrator session…</p></div></main>;
+  if(user===null)return <main className="quizManagement"><div className="shell"><p className="muted">Checking administrator session…</p></div></main>;
   if(user.role!=='admin')return <main><div className="shell"><div className="error">Administrator access required.</div><Link className="btn" href="/">Back</Link></div></main>;
 
   return <main><div className="shell">
