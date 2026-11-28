@@ -12,6 +12,17 @@ function parseWatchRanges(value:unknown):any[]{
   return [];
 }
 
+function parseQuizOptions(value:unknown):string[]{
+  if(Array.isArray(value))return value.map((option:any)=>String(option??'')).filter(Boolean);
+  if(typeof value==='string'){
+    try{
+      const parsed=JSON.parse(value);
+      return Array.isArray(parsed)?parsed.map((option:any)=>String(option??'')).filter(Boolean):[];
+    }catch{return [];}
+  }
+  return [];
+}
+
 export async function GET(_:Request,{params}:{params:Promise<{slug:string}>}){
   try{
     const user=await requireUser();
@@ -32,7 +43,18 @@ export async function GET(_:Request,{params}:{params:Promise<{slug:string}>}){
       const quizRows=await db`select id,title,total_grade,passing_percentage,after_lesson_id from quizzes where course_id=${course.id} and published=true order by created_at asc`;
       const quizIds=quizRows.map((quiz:any)=>quiz.id);
       const questionRows=quizIds.length?await db`select id,quiz_id,position,question_type,prompt,options from quiz_questions where quiz_id=any(${quizIds}::uuid[]) order by position asc`:[];
-      quizzes=quizRows.map((quiz:any)=>({...quiz,questions:questionRows.filter((question:any)=>question.quiz_id===quiz.id).map((question:any)=>({id:question.id,type:question.question_type,prompt:question.prompt,options:question.options}))}));
+      quizzes=quizRows.map((quiz:any)=>({
+        ...quiz,
+        title:String(quiz.title??''),
+        questions:questionRows
+          .filter((question:any)=>String(question.quiz_id)===String(quiz.id))
+          .map((question:any)=>({
+            id:String(question.id),
+            type:question.question_type==='true_false'?'true_false':'multiple_choice',
+            prompt:String(question.prompt??''),
+            options:parseQuizOptions(question.options)
+          }))
+      }));
     }
     const safeLessons=enrolled?lessons:lessons.map((l:any)=>({id:l.id,title:l.title,slug:l.slug,position:l.position,duration_minutes:l.duration_minutes,published:l.published}));
     let progress:any[]=[];
