@@ -378,3 +378,41 @@
   .quizManagement .quizQuestionText{min-height:170px!important;height:170px!important}
   .quizManagement .quizOptionInput{min-height:50px!important;font-size:16px!important}
 }
+
+
+/* Keep answer option text boxes full-width in quiz management */
+.quizManagement .quizOptionRow{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) 24px auto;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  min-width:0;
+  margin-bottom:10px;
+}
+.quizManagement .quizOptionRow .quizOptionInput{
+  display:block!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%;
+  flex:none!important;
+  min-height:52px!important;
+  padding:13px 15px!important;
+  font-size:16px!important;
+  line-height:1.5!important;
+}
+.quizManagement .quizOptionRow input[type="radio"]{
+  width:18px;
+  height:18px;
+  margin:0;
+}
+@media(max-width:600px){
+  .quizManagement .quizOptionRow{
+    grid-template-columns:minmax(0,1fr) 24px auto;
+    gap:8px;
+  }
+  .quizManagement .quizOptionRow .quizOptionInput{
+    min-height:56px!important;
+    font-size:16px!important;
+  }
+}
