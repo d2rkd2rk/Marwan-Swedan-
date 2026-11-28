@@ -310,7 +310,7 @@ export default function CoursePage({params}:{params:Promise<{slug:string}>}){
             {lessons.map((l:any)=>{
               const p=progress[l.id];
               const lessonVideoUrl=l.video_url||((l.file_url&&isVideoFile(l.file_url,l.file_name||''))?l.file_url:'');
-              return <div className="lesson" key={l.id} ref={el=>{lessonRefs.current[l.id]=el}}>
+              return <><div className="lesson" key={l.id} ref={el=>{lessonRefs.current[l.id]=el}}>
                 <div style={{flex:1}}>
                   <div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center',flexWrap:'wrap'}}>
                     <b>{l.position}. {l.title}</b>
