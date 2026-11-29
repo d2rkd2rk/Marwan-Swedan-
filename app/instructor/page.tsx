@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
+import SiteNav from '@/app/components/SiteNav';
 
 type Instructor={id:string;name:string;email:string;username:string;whatsapp?:string};
 type Course={id:string;title:string;slug:string;student_count:number};
@@ -29,7 +30,7 @@ export default function InstructorDashboard(){
  if(loading)return <main className="formwrap"><div className="form"><p className="muted">Loading instructor dashboard…</p></div></main>;
  if(error)return <main className="formwrap"><div className="form"><Link className="brand" href="/">PROVENRA</Link><h1>Dashboard unavailable</h1><p className="muted">{error}</p><Link className="btn" href="/login">Sign in</Link></div></main>;
  return <main className="quizManagement"><div className="shell">
-  <nav className="nav"><Link className="brand" href="/">PROVENRA</Link><div className="navlinks"><Link href="/courses">Academy</Link><Link href="/profile">My profile</Link></div></nav>
+  <SiteNav/>
   <section className="dash">
    <div className="eyebrow">PROVENRA · Instructor Workspace</div>
    <h1>Welcome, {user?.name||'Instructor'}.</h1>
@@ -57,7 +58,7 @@ export default function InstructorDashboard(){
      <div><span className="small muted">Username</span><p><strong>{user?.username||'—'}</strong></p></div>
      <div><span className="small muted">WhatsApp</span><p><strong>{user?.whatsapp||'—'}</strong></p></div>
     </div>
-    <Link className="btn" href="/profile">Open account profile</Link>
+    <Link className="btn" href="/account">Open account profile</Link>
    </div>
   </section>
  </div></main>;
