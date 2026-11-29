@@ -61,6 +61,7 @@ export default function InstructorPortal(){
   <Link className="brand" href="/">PROVENRA</Link>
   <div className="eyebrow" style={{marginTop:30}}>Instructor upload</div>
   <h1>Submit a course video.</h1>
+  <div className="actions" style={{margin:"16px 0"}}><Link className="btn" href="/instructor/quizzes">Manage course quizzes</Link></div>
   <p className="muted">Upload a video for a course assigned to you. It will not be visible to students until it is approved.</p>
   {courses.length===0?<div className="error">No courses are currently assigned to your instructor account.</div>:<>
    <div className="field"><label>Assigned course</label><select value={courseId} onChange={e=>setCourseId(e.target.value)}>{courses.map(course=><option key={course.id} value={course.id}>{course.title} — {Number(course.student_count||0)} students</option>)}</select>{(()=>{const selected=courses.find(course=>course.id===courseId);return selected?<span className="small muted">Active students enrolled in this course: <b style={{fontSize:18,fontWeight:800,textDecoration:'underline',textUnderlineOffset:4,textDecorationThickness:1}}>{Number(selected.student_count||0)}</b></span>:null})()}</div>
