@@ -72,7 +72,7 @@ export default function InstructorQuizManagement(){
  if(loading)return <main className="quizManagement"><div className="shell"><p className="muted">Checking instructor access…</p></div></main>;
  if(!allowed)return <main className="quizManagement"><div className="shell"><div className="error">This page is available only to approved instructors.</div><Link className="btn" href="/">Back</Link></div></main>;
  return <main className="quizManagement"><div className="shell">
-  <nav className="nav"><Link className="brand" href="/">PROVENRA</Link><div className="navlinks"><Link href="/instructor">Instructor portal</Link><Link href="/courses">Academy</Link></div></nav>
+  <nav className="nav"><Link className="brand" href="/">PROVENRA</Link><div className="navlinks"><Link href="/instructor">Instructor dashboard</Link><Link href="/instructor/upload">Upload videos</Link><Link href="/courses">Academy</Link></div></nav>
   <section className="dash">
    <div className="eyebrow">Instructor Console</div><h1>Quiz Management</h1>
    <p className="muted">Create and manage quizzes only for courses assigned to your instructor account. Quizzes never block later lessons.</p>
