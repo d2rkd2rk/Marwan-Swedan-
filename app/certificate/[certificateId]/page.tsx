@@ -5,6 +5,7 @@ import db from '@/lib/db';
 import SiteNav from '@/app/components/SiteNav';
 import CertificateActions from '@/app/components/CertificateActions';
 import ProvenraCertificate from '@/app/components/ProvenraCertificate';
+import {certificateVerifyUrl,ensureCertificateVerificationSchema} from '@/lib/certificateVerification';
 
 async function ensureCertificateFlag(){
   await db`alter table courses add column if not exists certificate_enabled boolean not null default false`;
@@ -64,8 +65,9 @@ function CourseEmblem({title}:{title:string}){
 export default async function CertificatePage({params}:{params:Promise<{certificateId:string}>}){
   const {certificateId}=await params;
   await ensureCertificateFlag();
+  await ensureCertificateVerificationSchema();
 
-  const rows=await db`select cc.certificate_id,cc.issued_at,u.name,c.title,c.slug
+  const rows=await db`select cc.certificate_id,cc.issued_at,cc.status,u.name,c.title,c.slug
     from course_certificates cc
     join users u on u.id=cc.user_id
     join courses c on c.id=cc.course_id
@@ -75,18 +77,21 @@ export default async function CertificatePage({params}:{params:Promise<{certific
   if(!rows.length)return <main><div className="shell"><SiteNav/><section className="section"><div className="form"><h1>Certificate not found.</h1><p className="muted">This certificate ID is invalid or no longer available.</p><Link className="btn primary" href="/courses">Back to courses</Link></div></section></div></main>;
 
   const cert=rows[0] as any;
+  if(cert.status==='revoked')return <main><div className="shell"><SiteNav/><section className="section"><div className="form"><h1>Certificate revoked.</h1><p className="muted">This certificate is no longer valid.</p><Link className="btn primary" href={certificateVerifyUrl(certificateId)}>View verification status</Link></div></section></div></main>;
   const issued=new Date(cert.issued_at);
   const date=issued.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
-  const shareUrl=`${process.env.NEXT_PUBLIC_SITE_URL||'https://marwan-swedan.vercel.app'}/certificate/${encodeURIComponent(cert.certificate_id)}`;
+  const shareUrl=`${process.env.NEXT_PUBLIC_SITE_URL||'https://marwanswedan.online'}/certificate/${encodeURIComponent(cert.certificate_id)}`;
+  const verifyUrl=certificateVerifyUrl(cert.certificate_id);
 
   return <main>
     <div className="shell">
       <SiteNav/>
       <section className="certificateSection">
-        <ProvenraCertificate name={cert.name} title={cert.title} date={date} kind="course"/>
+        <ProvenraCertificate name={cert.name} title={cert.title} date={date} kind="course" certificateId={cert.certificate_id} verifyUrl={verifyUrl}/>
 
+        <p className="muted small" style={{textAlign:"center",margin:"14px 0 8px"}}>Certificate ID: <strong>{cert.certificate_id}</strong></p>
         <div className="certificateActionsBar">
-          <CertificateActions shareUrl={shareUrl}/>
+          <CertificateActions shareUrl={shareUrl} verifyUrl={verifyUrl}/>
         </div>
       </section>
     </div>
