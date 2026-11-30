@@ -31,7 +31,8 @@ export function moderateCommunityText(input:string){
   .replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي')
   .replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)))
   .replace(/[._*\-\s]+/g,' ');
- if(/(?:https?:\\/\\/|www\\.)/i.test(text))return {allowed:false,reason:'External links are disabled in community posts for safety.'};\n const blocked=[
+ if(/(?:https?:\/\/|www\.)/i.test(text))return {allowed:false,reason:'External links are disabled in community posts for safety.'};
+ const blocked=[
   /\b(fuck|fucking|motherfucker|shit|bullshit|bitch|bastard|asshole|dickhead|cunt|slut|whore|porn|porno|pornography|nudes?|naked|sex|sexual|xxx|hentai|blowjob|handjob|rape|boobs|penis|vagina|orgasm)\b/i,
   /(كس|كسم|شرموط|شرموطه|متناك|متناكه|خول|خولات|طيز|زب|زبي|نيك|منيوك|قحبه|قحاب|عاهره|عرص|لبوه|سكس|اباحي|اباحيه|بورنو|نيودز|نودز|اغتصاب|مص|ممص|صدرها|مؤخره)/i
  ];
@@ -39,5 +40,5 @@ export function moderateCommunityText(input:string){
  return {allowed:true,reason:''};
 }
 export function safeCommunityUser(row:any){
- return {id:String(row.user_id||row.id),name:String(row.name||'PROVENRA Member')},username:String(row.username||''),role:String(row.role||'student'),avatar_url:row.avatar_url||null,bio:String(row.bio||'')};
+ return {id:String(row.user_id||row.id),name:String(row.name||'PROVENRA Member'),username:String(row.username||''),role:String(row.role||'student'),avatar_url:row.avatar_url||null,bio:String(row.bio||'')};
 }
