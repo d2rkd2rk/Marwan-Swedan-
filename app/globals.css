@@ -437,3 +437,6 @@
 .communityFeedHeader{margin-top:30px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.07)}
 .communityPost{background:linear-gradient(145deg,#121d27,#0d171f);border-color:rgba(255,255,255,.075);border-radius:15px}
 @media(max-width:520px){.communityComposerLinked{padding:14px}.communityComposerRow{gap:10px}.communityComposerAvatar{width:42px;height:42px;flex-basis:42px}.communityComposerLinked textarea{min-height:105px;padding:12px;font-size:13px}.communityComposerHint{font-size:10px}}
+
+.communityComposer textarea,.communityCommentForm input,.communityPostBody,.communityComment p{direction:auto;unicode-bidi:plaintext;text-align:start}
+.communityEmojiTools{position:relative;margin-top:9px}.communityEmojiToggle{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#d8d1c3;border-radius:8px;padding:6px 10px;font-size:12px}.communityEmojiPicker{display:flex;flex-wrap:wrap;gap:4px;max-width:310px;padding:9px;margin-top:7px;border:1px solid var(--line);border-radius:11px;background:#101a23;box-shadow:0 12px 28px rgba(0,0,0,.3)}.communityEmojiPicker button{border:0;background:transparent;border-radius:7px;padding:5px;font-size:21px;line-height:1.2}.communityEmojiPicker button:hover{background:rgba(255,255,255,.09)}.communityPostActions .communityDelete{color:#ff9b9b}
