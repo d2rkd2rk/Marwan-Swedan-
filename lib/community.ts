@@ -23,9 +23,7 @@ export function ensureCommunitySchema(){
 export async function canPublishCommunity(user:{id:string,role:string}){
  if(user.role==='admin'||user.role==='instructor')return true;
  await ensureCommunitySchema();
- const rows=await db`select 1 from enrollments where user_id=${user.id} and revoked_at is null limit 1
- union all
- select 1 from path_enrollments where user_id=${user.id} and revoked_at is null limit 1`;
+ const rows=await db`select 1 where exists(select 1 from enrollments where user_id=${user.id} and revoked_at is null) or exists(select 1 from path_enrollments where user_id=${user.id} and revoked_at is null)`;
  return rows.length>0;
 }
 export function moderateCommunityText(input:string){
