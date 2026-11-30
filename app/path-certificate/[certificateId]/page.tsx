@@ -20,6 +20,6 @@ export default async function PathCertificatePage({params}:{params:Promise<{cert
  const totalHours=Math.round(Number(hours[0]?.minutes||0)/60*10)/10;
  return <main><div className="shell"><SiteNav/><section className="pathCertificateSection">
   <ProvenraCertificate name={cert.name} title={cert.title} date={date} kind="path" certificateId={cert.certificate_id} verifyUrl={verifyUrl}/>
-  <div className="certificateActionsBar"><CertificateActions shareUrl={shareUrl}/></div>
+  <div className="certificateActionsBar"><CertificateActions shareUrl={shareUrl} verifyUrl={verifyUrl}/></div>
  </section></div></main>;
 }
