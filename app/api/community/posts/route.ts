@@ -22,7 +22,7 @@ export async function POST(request:Request){
   if(!(await canPublishCommunity(user)))return NextResponse.json({error:'You need active access to at least one course or learning path to publish.'},{status:403});
   const body=await request.json();const content=String(body.body||'').trim();
   if(content.length<2||content.length>1200)return NextResponse.json({error:'Post must be between 2 and 1,200 characters.'},{status:400});
-  const check=moderateCommunityText(content);if(!check.allowed)return NextResponse.json({error:check.reason},{status:422});
+  const recent=await db`select count(*)::int as count from community_posts where user_id=${user.id} and created_at>now()-interval '1 minute'`;if(Number(recent[0]?.count||0)>=3)return NextResponse.json({error:'Please wait before publishing another post.'},{status:429});const check=moderateCommunityText(content);if(!check.allowed)return NextResponse.json({error:check.reason},{status:422});
   const rows=await db`insert into community_posts(user_id,body) values(${user.id},${content}) returning id,body,created_at`;
   return NextResponse.json({post:rows[0]}, {status:201});
  }catch(e:any){return NextResponse.json({error:e.message==='UNAUTHENTICATED'?'Sign in required.':'Could not publish your post.'},{status:e.message==='UNAUTHENTICATED'?401:500})}
