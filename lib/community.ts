@@ -23,7 +23,7 @@ export function ensureCommunitySchema(){
 export async function canPublishCommunity(user:{id:string,role:string}){
  if(user.role==='admin'||user.role==='instructor')return true;
  await ensureCommunitySchema();
- const rows=await db`select 1 where exists(select 1 from enrollments where user_id=${user.id} and revoked_at is null) or exists(select 1 from path_enrollments where user_id=${user.id} and revoked_at is null)`;
+ const rows=await db`select 1 where exists(select 1 from enrollments e join courses c on c.id=e.course_id where e.user_id=${user.id} and e.revoked_at is null and (e.source<>'free' or c.is_free=true)) or exists(select 1 from path_enrollments pe join paths p on p.id=pe.path_id where pe.user_id=${user.id} and pe.revoked_at is null and (pe.source<>'free' or p.is_free=true))`;
  return rows.length>0;
 }
 export function moderateCommunityText(input:string){
@@ -31,7 +31,7 @@ export function moderateCommunityText(input:string){
   .replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي')
   .replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)))
   .replace(/[._*\-\s]+/g,' ');
- const blocked=[
+ if(/(?:https?:\\/\\/|www\\.)/i.test(text))return {allowed:false,reason:'External links are disabled in community posts for safety.'};\n const blocked=[
   /\b(fuck|fucking|motherfucker|shit|bullshit|bitch|bastard|asshole|dickhead|cunt|slut|whore|porn|porno|pornography|nudes?|naked|sex|sexual|xxx|hentai|blowjob|handjob|rape|boobs|penis|vagina|orgasm)\b/i,
   /(كس|كسم|شرموط|شرموطه|متناك|متناكه|خول|خولات|طيز|زب|زبي|نيك|منيوك|قحبه|قحاب|عاهره|عرص|لبوه|سكس|اباحي|اباحيه|بورنو|نيودز|نودز|اغتصاب|مص|ممص|صدرها|مؤخره)/i
  ];
@@ -39,5 +39,5 @@ export function moderateCommunityText(input:string){
  return {allowed:true,reason:''};
 }
 export function safeCommunityUser(row:any){
- return {id:String(row.id),name:String(row.name||'PROVENRA Member'),username:String(row.username||''),role:String(row.role||'student'),avatar_url:row.avatar_url||null,bio:String(row.bio||'')};
+ return {id:String(row.user_id||row.id),name:String(row.name||'PROVENRA Member')},username:String(row.username||''),role:String(row.role||'student'),avatar_url:row.avatar_url||null,bio:String(row.bio||'')};
 }
