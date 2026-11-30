@@ -27,3 +27,4 @@ export async function POST(request:Request){
   return NextResponse.json({post:rows[0]}, {status:201});
  }catch(e:any){return NextResponse.json({error:e.message==='UNAUTHENTICATED'?'Sign in required.':'Could not publish your post.'},{status:e.message==='UNAUTHENTICATED'?401:500})}
 }
+
