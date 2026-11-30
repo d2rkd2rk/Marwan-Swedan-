@@ -5,16 +5,16 @@ import {canPublishCommunity,ensureCommunitySchema,moderateCommunityText,safeComm
 export const dynamic='force-dynamic';
 export async function GET(request:Request){
  try{
-  const user=await requireUser();await ensureCommunitySchema();
+  let user:any=null;try{user=await requireUser()}catch{}await ensureCommunitySchema();
   const url=new URL(request.url);const limit=Math.min(30,Math.max(1,Number(url.searchParams.get('limit')||20)));const offset=Math.max(0,Number(url.searchParams.get('offset')||0));
   const rows=await db`select p.id,p.body,p.created_at,p.user_id,u.name,u.username,u.role,u.avatar_url,
    (select count(*)::int from community_reactions r where r.post_id=p.id) as reaction_count,
-   exists(select 1 from community_reactions r where r.post_id=p.id and r.user_id=${user.id}) as reacted,
+   exists(select 1 from community_reactions r where r.post_id=p.id and r.user_id=${user?.id||'00000000-0000-0000-0000-000000000000'}) as reacted,
    (select count(*)::int from community_comments c where c.post_id=p.id and c.status='published') as comment_count
    from community_posts p join users u on u.id=p.user_id
    where p.status='published' order by p.created_at desc limit ${limit} offset ${offset}`;
-  return NextResponse.json({posts:rows.map((p:any)=>({...p,user:safeCommunityUser(p)})),canPublish:await canPublishCommunity(user),viewer:{id:user.id,name:user.name,username:user.username,role:user.role}});
- }catch(e:any){return NextResponse.json({error:e.message==='UNAUTHENTICATED'?'Please sign in to view the community.':'Could not load the community.'},{status:e.message==='UNAUTHENTICATED'?401:500})}
+  return NextResponse.json({posts:rows.map((p:any)=>({...p,user:safeCommunityUser(p)})),canPublish:user?await canPublishCommunity(user):false,viewer:user?{id:user.id,name:user.name,username:user.username,role:user.role}:null});
+ }catch(e:any){return NextResponse.json({error:'Could not load the community.'},{status:500})}
 }
 export async function POST(request:Request){
  try{
