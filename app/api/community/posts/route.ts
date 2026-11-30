@@ -13,7 +13,7 @@ export async function GET(request:Request){
    (select count(*)::int from community_comments c where c.post_id=p.id and c.status='published') as comment_count
    from community_posts p join users u on u.id=p.user_id
    where p.status='published' order by p.created_at desc limit ${limit} offset ${offset}`;
-  return NextResponse.json({posts:rows.map((p:any)=>({...p,user:safeCommunityUser(p)})),canPublish:await canPublishCommunity(user),viewer:{id:user.id,role:user.role}});
+  return NextResponse.json({posts:rows.map((p:any)=>({...p,user:safeCommunityUser(p)})),canPublish:await canPublishCommunity(user),viewer:{id:user.id,name:user.name,username:user.username,role:user.role}});
  }catch(e:any){return NextResponse.json({error:e.message==='UNAUTHENTICATED'?'Please sign in to view the community.':'Could not load the community.'},{status:e.message==='UNAUTHENTICATED'?401:500})}
 }
 export async function POST(request:Request){
