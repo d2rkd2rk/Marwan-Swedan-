@@ -13,7 +13,8 @@ export async function GET(request:Request){
    (select count(*)::int from community_comments c where c.post_id=p.id and c.status='published') as comment_count
    from community_posts p join users u on u.id=p.user_id
    where p.status='published' order by p.created_at desc limit ${limit} offset ${offset}`;
-  return NextResponse.json({posts:rows.map((p:any)=>({...p,user:safeCommunityUser(p)})),canPublish:user?await canPublishCommunity(user):false,viewer:user?{id:user.id,name:user.name,username:user.username,role:user.role,avatar_url:user.avatar_url||null}:null});
+  let viewerAvatar:string|null=null;if(user){const profile=await db`select avatar_url from users where id=${user.id} limit 1`;viewerAvatar=profile[0]?.avatar_url||null;}
+  return NextResponse.json({posts:rows.map((p:any)=>({...p,user:safeCommunityUser(p)})),canPublish:user?await canPublishCommunity(user):false,viewer:user?{id:user.id,name:user.name,username:user.username,role:user.role,avatar_url:viewerAvatar}:null});
  }catch(e:any){return NextResponse.json({error:'Could not load the community.'},{status:500})}
 }
 export async function POST(request:Request){
