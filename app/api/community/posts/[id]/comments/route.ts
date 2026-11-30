@@ -9,7 +9,7 @@ export async function GET(_:Request,{params}:Ctx){
 }
 export async function POST(request:Request,{params}:Ctx){
  try{
-  const user=await requireUser();await ensureCommunitySchema();if(!(await canPublishCommunity(user)))return NextResponse.json({error:'Active course or path access is required to comment.'},{status:403});
+  const user=await requireUser();await ensureCommunitySchema();if(!(await canPublishCommunity(user)))return NextResponse.json({error:'Sign in to comment in the community.'},{status:403});
   const {id}=await params;const body=await request.json();const content=String(body.body||'').trim();const parentId=body.parentCommentId?String(body.parentCommentId):null;
   if(content.length<1||content.length>600)return NextResponse.json({error:'Comment must be 1–600 characters.'},{status:400});
   const recent=await db`select count(*)::int as count from community_comments where user_id=${user.id} and created_at>now()-interval '1 minute'`;if(Number(recent[0]?.count||0)>=10)return NextResponse.json({error:'Please slow down before adding another comment.'},{status:429});
