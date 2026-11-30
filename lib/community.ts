@@ -30,11 +30,11 @@ export function moderateCommunityText(input:string){
  const text=String(input||'').normalize('NFKC').toLowerCase()
   .replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي')
   .replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)))
-  .replace(/[._*\-\s]+/g,' ');
+  .replace(/[^\p{L}\p{N}]+/gu,' ').trim();
  if(/(?:https?:\/\/|www\.)/i.test(text))return {allowed:false,reason:'External links are disabled in community posts for safety.'};
  const blocked=[
   /\b(fuck|fucking|motherfucker|shit|bullshit|bitch|bastard|asshole|dickhead|cunt|slut|whore|porn|porno|pornography|nudes?|naked|sex|sexual|xxx|hentai|blowjob|handjob|rape|boobs|penis|vagina|orgasm)\b/i,
-  /(كس|كسم|شرموط|شرموطه|متناك|متناكه|خول|خولات|طيز|زب|زبي|نيك|منيوك|قحبه|قحاب|عاهره|عرص|لبوه|سكس|اباحي|اباحيه|بورنو|نيودز|نودز|اغتصاب|مص|ممص|صدرها|مؤخره)/i
+  /(?:^| )(كس|كسم|شرموط|شرموطه|متناك|متناكه|خول|خولات|طيز|زب|زبي|نيك|منيوك|قحبه|قحاب|عاهره|عرص|لبوه|سكس|اباحي|اباحيه|بورنو|نيودز|نودز|اغتصاب|ممص|صدرها|مؤخره)(?: |$)/i
  ];
  if(blocked.some(pattern=>pattern.test(text)))return {allowed:false,reason:'المحتوى يحتوي على ألفاظ أو مواد غير مسموح بها.'};
  return {allowed:true,reason:''};
