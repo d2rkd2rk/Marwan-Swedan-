@@ -38,7 +38,7 @@ export async function createCommunityNotification(recipientId:string,actorId:str
   const actors=await db`select name from users where id=${actorId} limit 1`;
   const actorName=String(actors[0]?.name||'Someone');
   const action=type==='like'?'liked your post':type==='comment'?'commented on your post':type==='reply'?'replied to your comment':'mentioned you';
-  const snippet=context.trim().replace(/\\s+/g,' ').slice(0,100);
+  const snippet=context.trim().slice(0,100);
   const body=snippet?`${actorName} ${action}: “${snippet}${context.trim().length>100?'…':''}”`:`${actorName} ${action}.`;
   try{
    await sendUserNotification(String(recipientId),'PROVENRA Community',body,`/community#post-${postId}`,`community-${rows[0].id}`);
