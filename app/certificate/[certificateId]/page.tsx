@@ -90,7 +90,7 @@ export default async function CertificatePage({params}:{params:Promise<{certific
         <ProvenraCertificate name={cert.name} title={cert.title} date={date} kind="course" certificateId={cert.certificate_id} verifyUrl={verifyUrl}/>
 
         <div className="certificateActionsBar">
-          <CertificateActions shareUrl={shareUrl}/>
+          <CertificateActions shareUrl={shareUrl} verifyUrl={verifyUrl}/>
         </div>
       </section>
     </div>
