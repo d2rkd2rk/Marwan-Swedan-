@@ -5,7 +5,7 @@ import {canPublishCommunity,createCommunityNotification,ensureCommunitySchema} f
 type Ctx={params:Promise<{id:string}>};
 export async function POST(_:Request,{params}:Ctx){
  try{
-  const user=await requireUser();await ensureCommunitySchema();if(!(await canPublishCommunity(user)))return NextResponse.json({error:'Active course or path access is required to react.'},{status:403});
+  const user=await requireUser();await ensureCommunitySchema();if(!(await canPublishCommunity(user)))return NextResponse.json({error:'Sign in to react to community posts.'},{status:403});
   const {id}=await params;const post=await db`select id,user_id from community_posts where id=${id} and status='published' and shared_post_id is null limit 1`;if(!post.length)return NextResponse.json({error:'Post not found.'},{status:404});
   const existing=await db`select id from community_reactions where post_id=${id} and user_id=${user.id} limit 1`;
   if(existing.length){await db`delete from community_reactions where post_id=${id} and user_id=${user.id}`;return NextResponse.json({reacted:false})}

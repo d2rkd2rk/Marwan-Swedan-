@@ -26,10 +26,7 @@ export function ensureCommunitySchema(){
  return schemaPromise;
 }
 export async function canPublishCommunity(user:{id:string,role:string}){
- if(user.role==='admin'||user.role==='instructor')return true;
- await ensureCommunitySchema();
- const rows=await db`select 1 where exists(select 1 from enrollments e join courses c on c.id=e.course_id where e.user_id=${user.id} and e.revoked_at is null and (e.source<>'free' or c.is_free=true)) or exists(select 1 from path_enrollments pe join paths p on p.id=pe.path_id where pe.user_id=${user.id} and pe.revoked_at is null and (pe.source<>'free' or p.is_free=true))`;
- return rows.length>0;
+ return Boolean(user?.id);
 }
 export async function createCommunityNotification(recipientId:string,actorId:string,type:'like'|'comment'|'reply'|'mention',postId:string,commentId:string|null=null,context:string=''){
  if(!recipientId||recipientId===actorId)return;
