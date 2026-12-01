@@ -28,15 +28,15 @@ export default function ActiveStudentsPage(){
     <div className="cardHead"><div><div className="eyebrow">Engagement ranking</div><h3>Most active first</h3></div><span className="statusPill">{filtered.length} students</span></div>
     <div className="actions adminSearchRow" style={{marginBottom:12}}><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search name, username, phone or course" style={{flex:1,minWidth:220}}/><span className="small muted">Ranked by completed lessons in 48h</span></div>
     {loading?<p className="muted">Loading activity…</p>:filtered.length===0?<div className="emptyAcademy"><div><h3>{query?'No matching students.':'No completed lessons in the last 48 hours.'}</h3><p className="muted">Students appear here after they mark a lesson as completed.</p></div></div>:<div style={{display:'grid',gap:10}}>
-     {filtered.map((student,index)=>{const wa=whatsappUrl(student.whatsapp);return <article key={student.id} style={{border:'1px solid var(--line)',borderRadius:14,padding:16,display:'grid',gridTemplateColumns:'42px minmax(0,1fr) auto',gap:12,alignItems:'center'}}>
+     {filtered.map((student,index)=>{const wa=whatsappUrl(student.whatsapp);return <article key={student.id} style={{border:'1px solid var(--line)',borderRadius:14,padding:16,display:'flex',flexWrap:'wrap',gap:12,alignItems:'center'}}>
       <div style={{width:38,height:38,borderRadius:11,display:'grid',placeItems:'center',background:'var(--surface-2,rgba(255,255,255,.06))',fontWeight:700}}>{index+1}</div>
-      <div style={{minWidth:0}}>
+      <div style={{minWidth:0,flex:'1 1 220px'}}>
        <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><b>{student.name||'Unnamed student'}</b><span className="statusPill">{student.completed_lessons_48h} completed / 48h</span></div>
        <div className="small muted" style={{marginTop:4}}>@{student.username} · {student.email||'No email'} · {student.whatsapp||'No phone'}</div>
        <div className="small" style={{marginTop:7}}>{(student.course_titles||[]).join(' · ')||'Course not available'}</div>
        <div className="small muted" style={{marginTop:4}}>Last completion: {dateTime(student.last_activity_at)} · {student.total_completed_lessons} total completed</div>
       </div>
-      {wa?<a className="btn primary" href={wa} target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>:<span className="small muted">No WhatsApp</span>}
+      {wa?<a className="btn primary" href={wa} target="_blank" rel="noopener noreferrer" style={{marginLeft:'auto'}}>WhatsApp ↗</a>:<span className="small muted">No WhatsApp</span>}
      </article>})}
     </div>}
    </div>
