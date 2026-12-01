@@ -29,6 +29,7 @@ export async function GET(){
         and lp.completed_at >= now()-interval '48 hours'
       group by u.id,u.name,u.username,u.email,u.whatsapp
       order by completed_lessons_48h desc,last_activity_at desc,u.name asc
+      limit 10
     `;
     const summary=await db`
       select count(distinct lp.user_id)::int as active_students,
