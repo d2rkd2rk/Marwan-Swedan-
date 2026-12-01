@@ -4,7 +4,7 @@ import Link from 'next/link';
 
 type Student={id:string;name:string;username:string;email:string;whatsapp:string;completed_lessons_48h:number;active_courses:number;course_titles:string[];last_activity_at:string;total_completed_lessons:number};
 const dateTime=(value:string)=>{if(!value)return '—';const date=new Date(value);return Number.isNaN(date.getTime())?'—':date.toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Cairo'})};
-const whatsappUrl=(value:string)=>{let phone=String(value||'').replace(/\\D/g,'');if(phone.startsWith('01')&&phone.length===11)phone='20'+phone.slice(1);else if(phone.startsWith('0'))phone='20'+phone.slice(1);return phone?'https://wa.me/'+phone:''};
+const whatsappUrl=(value:string)=>{let phone=String(value||'').replace(/\D/g,'');if(phone.startsWith('01')&&phone.length===11)phone='20'+phone.slice(1);else if(phone.startsWith('0'))phone='20'+phone.slice(1);return phone?'https://wa.me/'+phone:''};
 export default function ActiveStudentsPage(){
  const [students,setStudents]=useState<Student[]>([]);
  const [summary,setSummary]=useState({active_students:0,lessons_completed:0,courses_with_activity:0});
