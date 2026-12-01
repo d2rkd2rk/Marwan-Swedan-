@@ -14,6 +14,9 @@ function parseWatchRanges(value:unknown):any[]{
 async function ensureProgressColumns(){
   await db`alter table lesson_progress add column if not exists progress_seconds integer not null default 0`;
   await db`alter table lesson_progress add column if not exists last_viewed_at timestamptz`;
+  await db`alter table lesson_progress add column if not exists completed_at timestamptz`;
+  await db`update lesson_progress set completed_at=updated_at where completed=true and completed_at is null`;
+  await db`create index if not exists lesson_progress_completed_at_idx on lesson_progress(completed_at desc) where completed=true`;
   await db`create table if not exists lesson_watch_state(user_id uuid not null references users(id) on delete cascade,lesson_id uuid not null references lessons(id) on delete cascade,watch_ranges jsonb not null default '[]'::jsonb,duration_seconds integer not null default 0,last_position real,last_heartbeat_at timestamptz,session_id text,updated_at timestamptz not null default now(),primary key(user_id,lesson_id))`;
 }
 
@@ -112,14 +115,15 @@ export async function PUT(request:Request,{params}:{params:Promise<{slug:string}
       if(!duration||watched<duration*0.7)return NextResponse.json({error:'Watch at least 70% of this video before marking it complete.',watchProgress:{watchedSeconds:Math.floor(watched),durationSeconds:duration,percent:duration?Math.floor(watched/duration*100):0},requiredPercent:70},{status:403});
     }
     const completed=Boolean(body.completed);
-    const rows=await db`insert into lesson_progress(user_id,lesson_id,completed,progress_seconds,last_viewed_at,updated_at)
-      values(${user.id},${lessonId},${completed},${seconds},now(),now())
+    const rows=await db`insert into lesson_progress(user_id,lesson_id,completed,progress_seconds,last_viewed_at,completed_at,updated_at)
+      values(${user.id},${lessonId},${completed},${seconds},now(),case when ${completed} then now() else null end,now())
       on conflict(user_id,lesson_id) do update set
         completed=lesson_progress.completed or excluded.completed,
         progress_seconds=excluded.progress_seconds,
         last_viewed_at=now(),
+        completed_at=case when excluded.completed then now() else lesson_progress.completed_at end,
         updated_at=now()
-      returning lesson_id,completed,progress_seconds,updated_at,last_viewed_at`;
+      returning lesson_id,completed,progress_seconds,updated_at,last_viewed_at,completed_at`;
     return NextResponse.json({progress:rows[0]});
   }catch(e:any){
     console.error('SAVE_LESSON_PROGRESS_FAILED',e);
