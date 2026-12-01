@@ -14,7 +14,7 @@ export async function GET(){
     await ensureCompletionTimestamp();
     const rows=await db`
       select u.id,u.name,u.username,u.email,u.whatsapp,
-        count(distinct lp.lesson_id)::int as completed_lessons_48h,
+        count(distinct lp.lesson_id)::int as completed_lessons_30d,
         count(distinct l.course_id)::int as active_courses,
         array_agg(distinct c.title) filter(where c.title is not null) as course_titles,
         max(lp.completed_at) as last_activity_at,
@@ -26,9 +26,9 @@ export async function GET(){
       join lessons l on l.id=lp.lesson_id
       join courses c on c.id=l.course_id
       where u.role='student' and lp.completed=true
-        and lp.completed_at >= now()-interval '48 hours'
+        and lp.completed_at >= now()-interval '30 days'
       group by u.id,u.name,u.username,u.email,u.whatsapp
-      order by completed_lessons_48h desc,last_activity_at desc,u.name asc
+      order by completed_lessons_30d desc,last_activity_at desc,u.name asc
       limit 10
     `;
     const summary=await db`
@@ -38,9 +38,9 @@ export async function GET(){
       from lesson_progress lp join users u on u.id=lp.user_id
       join lessons l on l.id=lp.lesson_id
       where u.role='student' and lp.completed=true
-        and lp.completed_at >= now()-interval '48 hours'
+        and lp.completed_at >= now()-interval '30 days'
     `;
-    return NextResponse.json({students:rows,summary:summary[0]||{active_students:0,lessons_completed:0,courses_with_activity:0},windowHours:48});
+    return NextResponse.json({students:rows,summary:summary[0]||{active_students:0,lessons_completed:0,courses_with_activity:0},windowDays:30});
   }catch(e:any){
     const forbidden=e.message==='FORBIDDEN';
     const unauthenticated=e.message==='UNAUTHENTICATED';
