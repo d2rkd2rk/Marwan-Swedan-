@@ -42,6 +42,7 @@ export async function GET(){
     return NextResponse.json({students:rows,summary:summary[0]||{active_students:0,lessons_completed:0,courses_with_activity:0},windowHours:48});
   }catch(e:any){
     const forbidden=e.message==='FORBIDDEN';
-    return NextResponse.json({error:forbidden?'Forbidden':'Authentication required'},{status:forbidden?403:401});
+    const unauthenticated=e.message==='UNAUTHENTICATED';
+    return NextResponse.json({error:forbidden?'Forbidden':unauthenticated?'Authentication required':'Could not load student activity.'},{status:forbidden?403:unauthenticated?401:500});
   }
 }
