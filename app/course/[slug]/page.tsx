@@ -264,7 +264,7 @@ export default function CoursePage({params}:{params:Promise<{slug:string}>}){
   if(data.error)return <main><div className="shell"><SiteNav/><div className="section"><div className="error">{data.error}</div><Link className="btn" href="/courses">Back to academy</Link></div></div></main>;
 
   const c=data.course;
-  const lessons=data.lessons||[];
+  const lessons=[...(data.lessons||[])].sort((a:any,b:any)=>Number(a.position||0)-Number(b.position||0));
   const isVideoFile=(url:string='',name:string='')=>/\.(mp4|webm|ogg|mov|m4v)(?:[?#]|$)/i.test(url)||/\.(mp4|webm|ogg|mov|m4v)$/i.test(name);
   const completedCount=lessons.filter((l:any)=>progress[l.id]?.completed).length;
   const percent=lessons.length?Math.round((completedCount/lessons.length)*100):0;
