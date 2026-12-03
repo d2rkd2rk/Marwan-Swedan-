@@ -58,7 +58,11 @@ async function sendToPushSubscribers(courseId:string,title:string,body:string,ur
  return {sent,failed,expired,total:rows.length};
 }
 export async function sendCourseNotification(courseId:string,lessonTitle:string){
- return await sendToPushSubscribers(courseId,'New lesson · PROVENRA',lessonTitle,'/courses',`course-${courseId}`);
+ const courses=await db`select title from courses where id=${courseId} limit 1`;
+ const courseTitle=String(courses[0]?.title||'PROVENRA course').trim();
+ const result=await sendToPushSubscribers(courseId,`New lesson added · ${courseTitle}`,lessonTitle,'/courses',`course-${courseId}`);
+ console.info('COURSE_PUSH_DELIVERY_RESULT',{courseId,courseTitle,...result});
+ return result;
 }
 
 export async function sendCourseAnnouncement(courseId:string,title:string,body:string){
