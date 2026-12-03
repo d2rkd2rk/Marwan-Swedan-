@@ -86,7 +86,7 @@ export async function PATCH(request:Request) {
       await tx`update instructor_uploads set status='approved',lesson_id=${lessonId},reviewed_by=${admin.id},reviewed_at=now() where id=${uploadId} and status='pending'`;
     });
     await audit(admin.id,'approve_instructor_video',request,{uploadId,lessonId,courseId:upload.course_id});
-    void sendCourseNotification(String(upload.course_id),String(upload.title)).catch(()=>{});
+    void sendCourseNotification(String(upload.course_id),String(upload.title)).catch(error=>console.error('COURSE_PUSH_SEND_FAILED',{courseId:upload.course_id,error}));
     return NextResponse.json({ok:true,lessonId});
   } catch(e:any) {
     const status=e.message==='FORBIDDEN'?403:e.message==='VIDEO_ALREADY_REVIEWED'?409:400;
