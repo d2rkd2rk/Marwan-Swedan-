@@ -29,6 +29,8 @@ export async function POST(request:Request) {
     const fileUrl = String(body.fileUrl||'').trim();
     if (!courseId || !title || !fileName || !fileUrl) return NextResponse.json({error:'Course, lesson title and video are required.'},{status:400});
     if (!(await instructorHasCourse(user.id,courseId))) return NextResponse.json({error:'You are not assigned to this course.'},{status:403});
+    const courseRows=await db`select title from courses where id=${courseId} limit 1`;
+    const courseTitle=String(courseRows[0]?.title||'Course');
     let key = '';
     try {
       const parsed = new URL(fileUrl,'https://provenra.invalid');
@@ -42,11 +44,11 @@ export async function POST(request:Request) {
     try {
       await sendRoleNotification(
         'admin',
-        'PROVENRA',
-        'A new instructor video is waiting for review.',
+        'Instructor video waiting for review',
+        `${courseTitle} · ${title}`, 
         '/prv-7k9x4m2q/instructors',
         `instructor-review-${rows[0].id}`
-      );
+      ).then(result=>console.info('INSTRUCTOR_REVIEW_PUSH_RESULT',{uploadId:rows[0].id,...result}));
     } catch (pushError) {
       // Push delivery must never block an instructor video submission.
       console.error('INSTRUCTOR_REVIEW_PUSH_FAILED', pushError);
