@@ -48,8 +48,13 @@ export async function GET(request:NextRequest){
   const isPublishedLegacyThumbnail=Boolean(legacyThumbnail[0]?.published);
   const isPublicThumbnail=isPublicThumbnailNamespace||isPublishedLegacyThumbnail;
   const isPublicMedia=isPublicAvatar||isPublicThumbnail;
-  const user=isPublicMedia?null:await session();
-  if(!isPublicMedia&&!user)return new NextResponse('Authentication required',{status:401});
+  await db`alter table lessons add column if not exists is_public_preview boolean not null default false`;
+  const publicPreview=parts[0]==='courses'
+    ?await db`select l.id from lessons l join courses c on c.id=l.course_id where l.course_id=${parts[1]} and (l.file_url=${thumbnailUrl} or l.video_url=${thumbnailUrl}) and l.is_public_preview=true and l.published=true and c.published=true limit 1`
+    :[];
+  const isPublicLessonPreview=publicPreview.length>0;
+  const user=isPublicMedia||isPublicLessonPreview?null:await session();
+  if(!isPublicMedia&&!isPublicLessonPreview&&!user)return new NextResponse('Authentication required',{status:401});
   if(parts[0]==='courses'&&!isPublicMedia){
     await ensureInstructorSchema();
     const pendingUpload=await db`select status from instructor_uploads where file_url=${thumbnailUrl} limit 1`;
@@ -59,7 +64,7 @@ export async function GET(request:NextRequest){
   if(isLegacyCourseThumbnail&&!isPublishedLegacyThumbnail&&user?.role!=='admin')return new NextResponse('Not found',{status:404});
 
   const courseId=parts[1];
-  if(!isPublicMedia&&!isProfileCv&&!isLegacyCourseThumbnail){
+  if(!isPublicMedia&&!isPublicLessonPreview&&!isProfileCv&&!isLegacyCourseThumbnail){
     const course=await db`select is_free from courses where id=${courseId} limit 1`;
     if(!course.length)return new NextResponse('Not found',{status:404});
     let allowed=user!.role==='instructor'?false:(Boolean(course[0].is_free)||user!.role==='admin');

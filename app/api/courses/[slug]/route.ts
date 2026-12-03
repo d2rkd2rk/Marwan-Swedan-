@@ -1,6 +1,6 @@
 import {NextResponse} from 'next/server';
 import db from '@/lib/db';
-import {requireUser} from '@/lib/auth';
+import {requireUser,session} from '@/lib/auth';
 import {ensurePathTables,hasCourseAccess,hasCourseAccessViaPath,hasStandaloneCourseAccess} from '@/lib/pathAccess';
 import {ensureQuizSchema} from '@/lib/quizzes';
 
@@ -25,18 +25,19 @@ function parseQuizOptions(value:unknown):string[]{
 
 export async function GET(_:Request,{params}:{params:Promise<{slug:string}>}){
   try{
-    const user=await requireUser();
+    const user=await session();
     const {slug}=await params;
     if(!process.env.DATABASE_URL)return NextResponse.json({error:'Database is not configured.'},{status:503});
     const rows=await db`select id,title,slug,description,category,level,coalesce((select sum(l.duration_minutes)::int from lessons l where l.course_id=courses.id),0) as duration_minutes,thumbnail_url,ai_context,is_free,price,published from courses where slug=${slug} and published=true limit 1`;
     const course=rows[0] as any;
     if(!course)return NextResponse.json({error:'Course not found.'},{status:404});
-    await ensurePathTables();
-    const isAdmin=user.role==='admin';
-    const isInstructor=user.role==='instructor';
-    let enrolled=isAdmin;
-    if(!enrolled)enrolled=await hasCourseAccess(user.id,course.id);
-    const lessons=await db`select id,title,slug,position,duration_minutes,published,video_url,file_url,file_name from lessons where course_id=${course.id} and published=true order by position asc`;
+    await db`alter table lessons add column if not exists is_public_preview boolean not null default false`;
+    if(user)await ensurePathTables();
+    const isAdmin=user?.role==='admin';
+    const isInstructor=user?.role==='instructor';
+    let enrolled=Boolean(isAdmin);
+    if(user&&!enrolled)enrolled=await hasCourseAccess(user.id,course.id);
+    const lessons=await db`select id,title,slug,position,duration_minutes,published,is_public_preview,video_url,file_url,file_name from lessons where course_id=${course.id} and published=true order by position asc`;
     let quizzes:any[]=[];
     if(enrolled){
       await ensureQuizSchema();
@@ -56,7 +57,7 @@ export async function GET(_:Request,{params}:{params:Promise<{slug:string}>}){
           }))
       }));
     }
-    const safeLessons=enrolled?lessons:lessons.map((l:any)=>({id:l.id,title:l.title,slug:l.slug,position:l.position,duration_minutes:l.duration_minutes,published:l.published}));
+    const safeLessons=enrolled?lessons:lessons.map((l:any)=>({id:l.id,title:l.title,slug:l.slug,position:l.position,duration_minutes:l.duration_minutes,published:l.published,is_public_preview:Boolean(l.is_public_preview),...(l.is_public_preview?{video_url:l.video_url,file_url:l.file_url,file_name:l.file_name}:{})}));
     let progress:any[]=[];
     if(enrolled){
       await db`alter table lesson_progress add column if not exists progress_seconds integer not null default 0`;
@@ -65,7 +66,7 @@ export async function GET(_:Request,{params}:{params:Promise<{slug:string}>}){
       const rows=await db`select lp.lesson_id,lp.completed,lp.progress_seconds,lp.updated_at,lp.last_viewed_at,coalesce(ws.watch_ranges,'[]'::jsonb) as watch_ranges,coalesce(ws.duration_seconds,0) as duration_seconds from lesson_progress lp join lessons l on l.id=lp.lesson_id left join lesson_watch_state ws on ws.lesson_id=lp.lesson_id and ws.user_id=lp.user_id where lp.user_id=${user.id} and l.course_id=${course.id}`;
       progress=rows.map((row:any)=>{const ranges=parseWatchRanges(row.watch_ranges);const watchedSeconds=ranges.reduce((sum:number,r:any)=>sum+Math.max(0,Number(r[1])-Number(r[0])),0);return {...row,watched_seconds:Math.floor(watchedSeconds),watch_percent:row.duration_seconds?Math.min(100,Math.floor(watchedSeconds/row.duration_seconds*100)):0,watch_ranges:undefined}});
     }
-    const certificateBlockedByPath=!isAdmin&&!isInstructor&&!(await hasStandaloneCourseAccess(user.id,course.id))&&await hasCourseAccessViaPath(user.id,course.id);
+    const certificateBlockedByPath=Boolean(user&&!isAdmin&&!isInstructor&&!(await hasStandaloneCourseAccess(user.id,course.id))&&await hasCourseAccessViaPath(user.id,course.id));
     return NextResponse.json({course:{...course,ai_context:undefined},lessons:safeLessons,quizzes,progress,enrolled,isInstructor,requiresPurchase:!course.is_free&&!enrolled,certificateBlockedByPath});
   }catch(e:any){return NextResponse.json({error:'Authentication required'},{status:401})}
 }
