@@ -373,11 +373,28 @@ export default function CoursePage({params}:{params:Promise<{slug:string}>}){
             <button className="btn primary" onClick={()=>ask()} disabled={busy}>{busy?'Thinking…':'Ask AI'}</button>
             {answer&&<p style={{lineHeight:1.8,whiteSpace:'pre-wrap',marginTop:16}}>{answer}</p>}
           </div>
-        </>:<div className="card">
+        </>:<>
+          {lessons.length>0&&<div style={{marginBottom:22}}>
+            <div className="sectionhead"><div><div className="eyebrow">Course preview</div><h2>Explore the lessons</h2><p className="small muted">Watch the public introduction before enrolling. The remaining lessons unlock with course access.</p></div></div>
+            <div style={{display:'grid',gap:12}}>{lessons.map((l:any)=>{
+              const isPreview=Boolean(l.is_public_preview);
+              const lessonVideoUrl=isPreview?(l.video_url||((l.file_url&&isVideoFile(l.file_url,l.file_name||''))?l.file_url:'')):'';
+              return <article className="lesson" key={l.id}>
+                <div style={{flex:1,minWidth:0}}>
+                  <div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center',flexWrap:'wrap'}}><b>{l.position}. {l.title}</b><span className="tag">{isPreview?'Free preview':'Locked'}</span></div>
+                  <div className="small muted">{l.duration_minutes} minutes</div>
+                  {isPreview&&lessonVideoUrl&&openVideos[l.id]&&<div id={`lesson-video-${l.id}`} style={{marginTop:14}}><VideoPlayer src={lessonVideoUrl}/></div>}
+                  {isPreview&&lessonVideoUrl?<div className="actions" style={{marginTop:12}}><button className="btn primary" onClick={()=>{setOpenVideos(v=>({...v,[l.id]:!v[l.id]}));if(!openVideos[l.id])window.setTimeout(()=>document.getElementById('lesson-video-'+l.id)?.scrollIntoView({behavior:'smooth',block:'center'}),0)}}>{openVideos[l.id]?'Close preview':'▶ Watch free preview'}</button></div>:!isPreview&&<p className="small muted" style={{marginTop:10}}>Unlock this lesson when you get course access.</p>}
+                </div>
+              </article>;
+            })}</div>
+          </div>}
+          <div className="card">
           <h3>{c.is_free?'Free playlist — sign in to start.':'Ready to enroll? Pay securely with InstaPay.'}</h3>
           <p className="muted">{c.is_free?'Create an account or sign in and the lessons will become available.':'The current price is shown above. Continue to the InstaPay payment page, upload your receipt, and track the review from your dashboard.'}</p>
           <div className="actions">{c.is_free?<><Link className="btn primary" href="/register">Register</Link><Link className="btn" href="/login">Sign in</Link></>:<a className="btn primary" href={purchaseUrl}>Continue to InstaPay payment</a>}</div>
-        </div>}
+          </div>
+        </>}
       </section>
       <AdUnit slot="8990444362" />
 
