@@ -1,6 +1,6 @@
 import {NextResponse} from 'next/server';
 import db from '@/lib/db';
-import {session} from '@/lib/auth';
+import {requireUser,session} from '@/lib/auth';
 import {ensurePathTables,hasCourseAccess,hasCourseAccessViaPath,hasStandaloneCourseAccess} from '@/lib/pathAccess';
 import {ensureQuizSchema} from '@/lib/quizzes';
 
