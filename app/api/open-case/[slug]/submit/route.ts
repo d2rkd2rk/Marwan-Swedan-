@@ -17,6 +17,8 @@ export async function POST(request:Request,{params}:{params:Promise<{slug:string
     if ((item.opens_at && new Date(item.opens_at).getTime()>Date.now()) || (item.closes_at && new Date(item.closes_at).getTime()<=Date.now())) return NextResponse.json({error:'This case is not accepting submissions.'},{status:403});
     const questions:any[] = await db.unsafe("select id,prompt,options,correct_answer,explanation from open_case_questions where case_id=$1 order by position asc",[item.id]);
     if (!questions.length) return NextResponse.json({error:'This case is not ready yet.'},{status:409});
+    const validAnswers = questions.every((question:any)=>typeof answers[question.id]==='string' && (question.options||[]).includes(answers[question.id]));
+    if (!validAnswers) return NextResponse.json({error:'Answer every question using one of the available options.'},{status:400});
     const prior = await db.unsafe("select id,score,correct_count,total_questions,submitted_at from open_case_submissions where case_id=$1 and user_id=$2 limit 1",[item.id,user.id]);
     if (prior.length) return NextResponse.json({error:'You have already submitted this case.',alreadySubmitted:true,result:prior[0]},{status:409});
     let correct = 0;
