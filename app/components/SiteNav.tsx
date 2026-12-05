@@ -44,7 +44,7 @@ export default function SiteNav({initialUser=null}:{initialUser?:NavUser}){
   </div>
   <div className={s.navActions}>
    <span className={s.search}>⌕</span>
-   {user ? <>{user.role==='instructor'?<><Link className={s.btn} href="/instructor">Dashboard</Link><Link className={s.btn} href="/instructor/upload">Upload</Link><Link className={s.btn+' '+s.primary} href="/instructor/quizzes">Exams</Link></>:<>{user.role!=='admin'&&<Link className={s.btn} href="/dashboard">Dashboard</Link>}<Link className={s.btn} href="/account">@{user.username}</Link>{user.role==='admin'&&<Link className={s.btn+' '+s.primary} href="/prv-7k9x4m2q">Dashboard</Link>}</>}<button className={s.btn} onClick={logout} disabled={busy}>{busy?'Signing out…':'Sign out'}</button></> : <><Link className={s.btn} href="/login">Login</Link><Link className={s.btn+' '+s.primary} href="/register">Get Started</Link></>}
+   {user ? <>{user.role==='instructor'?<><Link className={s.btn} href="/instructor">Dashboard</Link><Link className={s.btn} href="/instructor/upload">Upload</Link><Link className={s.btn+' '+s.primary} href="/instructor/quizzes">Exams</Link></>:<>{user.role!=='admin'&&<Link className={s.btn} href="/dashboard">Dashboard</Link>}<Link className={s.btn} href="/account">@{user.username}</Link>{user.role==='admin'&&<><Link className={s.btn} href="/prv-7k9x4m2q/open-case">Open Case Studio</Link><Link className={s.btn+' '+s.primary} href="/prv-7k9x4m2q">Dashboard</Link></>}</>}<button className={s.btn} onClick={logout} disabled={busy}>{busy?'Signing out…':'Sign out'}</button></> : <><Link className={s.btn} href="/login">Login</Link><Link className={s.btn+' '+s.primary} href="/register">Get Started</Link></>}
   </div>
  </nav>;
 }
