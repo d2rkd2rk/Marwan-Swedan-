@@ -12,5 +12,6 @@ export function makeZip(files:{name:string;data:Uint8Array}[]){
   offset+=header.length+data.length;
  }
  const directory=join(central),end=join([u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),u32(directory.length),u32(offset),u16(0)]);
- return new Blob([...local,directory,end],{type:'application/zip'});
+ const archive=join([...local,directory,end]);
+ return new Blob([archive.buffer as ArrayBuffer],{type:'application/zip'});
 }
