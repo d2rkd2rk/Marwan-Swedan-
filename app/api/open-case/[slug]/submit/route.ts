@@ -8,6 +8,7 @@ export async function POST(request:Request,{params}:{params:Promise<{slug:string
     const user = await session();
     if (!user) return NextResponse.json({error:'Sign in before submitting your investigation.'},{status:401});
     await ensureOpenCaseSchema();
+    await db.unsafe("delete from open_case_weekly_leaderboard where week_start < (date_trunc('week',now() at time zone 'Africa/Cairo') at time zone 'Africa/Cairo')");
     const {slug} = await params;
     const body = await request.json();
     const answers = body && body.answers && typeof body.answers==='object' ? body.answers : {};
@@ -34,6 +35,7 @@ export async function POST(request:Request,{params}:{params:Promise<{slug:string
       const existing = await db.unsafe("select score,correct_count,total_questions,submitted_at from open_case_submissions where case_id=$1 and user_id=$2 limit 1",[item.id,user.id]);
       return NextResponse.json({error:'You have already submitted this case.',alreadySubmitted:true,result:existing[0]},{status:409});
     }
+    await db.unsafe("insert into open_case_weekly_leaderboard(week_start,user_id,points,cases_solved,last_submitted_at) values(date_trunc('week',now() at time zone 'Africa/Cairo') at time zone 'Africa/Cairo',$1,$2,1,$3) on conflict(week_start,user_id) do update set points=open_case_weekly_leaderboard.points+excluded.points,cases_solved=open_case_weekly_leaderboard.cases_solved+1,last_submitted_at=case when excluded.points>0 then excluded.last_submitted_at when open_case_weekly_leaderboard.points=0 then least(open_case_weekly_leaderboard.last_submitted_at,excluded.last_submitted_at) else open_case_weekly_leaderboard.last_submitted_at end",[user.id,score,inserted[0].submitted_at]);
     return NextResponse.json({ok:true,result:inserted[0],review});
   } catch (error) {
     console.error('OPEN_CASE_SUBMIT_FAILED',error);

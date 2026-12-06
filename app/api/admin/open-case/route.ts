@@ -1,4 +1,5 @@
 import {NextResponse} from 'next/server';
+import {DeleteObjectCommand,S3Client} from '@aws-sdk/client-s3';
 import db from '@/lib/db';
 import {requireAdmin} from '@/lib/auth';
 import {audit} from '@/lib/security';
@@ -93,9 +94,27 @@ export async function DELETE(request:Request) {
     await ensureOpenCaseSchema();
     const body = await request.json();
     if (!body.id) return NextResponse.json({error:'Case id is required.'},{status:400});
-    await db.unsafe("update open_cases set status='archived',updated_at=now() where id=$1",[String(body.id)]);
-    await audit(user.id,'archive_open_case',request,{caseId:String(body.id)});
-    return NextResponse.json({ok:true});
+    const caseId=String(body.id);
+    if(body.action==='delete'){
+      const found=await db.unsafe('select id from open_cases where id=$1 limit 1',[caseId]);
+      if(!found.length)return NextResponse.json({error:'Case not found.'},{status:404});
+      const files=await db.unsafe('select storage_key from open_case_evidence where case_id=$1',[caseId]);
+      if(files.length){
+        const accessKeyId=process.env.TIGRIS_STORAGE_ACCESS_KEY_ID,secretAccessKey=process.env.TIGRIS_STORAGE_SECRET_ACCESS_KEY,Bucket=process.env.TIGRIS_STORAGE_BUCKET;
+        if(!accessKeyId||!secretAccessKey||!Bucket)return NextResponse.json({error:'File storage is not configured; case was not deleted.'},{status:503});
+        const client=new S3Client({region:'auto',endpoint:'https://t3.storage.dev',forcePathStyle:false,credentials:{accessKeyId,secretAccessKey}});
+        for(const file of files)await client.send(new DeleteObjectCommand({Bucket,Key:file.storage_key}));
+      }
+      await db.unsafe('delete from open_cases where id=$1',[caseId]);
+      const week=(await db.unsafe("select date_trunc('week',now() at time zone 'Africa/Cairo') at time zone 'Africa/Cairo' as value"))[0]?.value;
+      await db.unsafe("delete from open_case_weekly_leaderboard l where l.week_start=$1 and not exists(select 1 from open_case_submissions s where s.user_id=l.user_id and s.submitted_at >= $1)",[week]);
+      await db.unsafe("update open_case_weekly_leaderboard l set points=(select coalesce(sum(s.score),0)::int from open_case_submissions s where s.user_id=l.user_id and s.submitted_at >= $1),cases_solved=(select count(*)::int from open_case_submissions s where s.user_id=l.user_id and s.submitted_at >= $1),last_submitted_at=(select case when coalesce(sum(s.score),0)>0 then max(s.submitted_at) filter(where s.score>0) else min(s.submitted_at) end from open_case_submissions s where s.user_id=l.user_id and s.submitted_at >= $1) where l.week_start=$1 and exists(select 1 from open_case_submissions s where s.user_id=l.user_id and s.submitted_at >= $1)",[week]);
+      await audit(user.id,'permanently_delete_open_case',request,{caseId,evidenceFiles:files.length});
+      return NextResponse.json({ok:true,deleted:true});
+    }
+    await db.unsafe("update open_cases set status='archived',updated_at=now() where id=$1",[caseId]);
+    await audit(user.id,'archive_open_case',request,{caseId});
+    return NextResponse.json({ok:true,archived:true});
   } catch (error:any) {
     return NextResponse.json({error:error.message==='FORBIDDEN'?'Administrator access required.':'Could not archive case.'},{status:error.message==='UNAUTHENTICATED'?401:403});
   }
