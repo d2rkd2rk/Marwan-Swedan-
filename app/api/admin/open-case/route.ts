@@ -8,10 +8,26 @@ export async function GET() {
   try {
     await requireAdmin();
     await ensureOpenCaseSchema();
-    const cases = await db.unsafe("select * from open_cases order by created_at desc");
-    const ids = cases.map((item:any)=>item.id);
-    const questions = ids.length ? await db.unsafe("select id,case_id,position,question_type,prompt,options,correct_answer,explanation from open_case_questions where case_id=any($1::uuid[]) order by position asc",[ids]) : [];
-    return NextResponse.json({cases:cases.map((item:any)=>({...item,questions:questions.filter((q:any)=>q.case_id===item.id)}))});
+    const cases = await db.unsafe(`
+      select c.*,
+        coalesce((
+          select json_agg(json_build_object(
+            'id', q.id,
+            'case_id', q.case_id,
+            'position', q.position,
+            'question_type', q.question_type,
+            'prompt', q.prompt,
+            'options', q.options,
+            'correct_answer', q.correct_answer,
+            'explanation', q.explanation
+          ) order by q.position asc)
+          from open_case_questions q
+          where q.case_id = c.id
+        ), '[]'::json) as questions
+      from open_cases c
+      order by c.created_at desc
+    `);
+    return NextResponse.json({cases});
   } catch (error:any) {
     return NextResponse.json({error:error.message==='FORBIDDEN'?'Administrator access required.':'Could not load cases.'},{status:error.message==='UNAUTHENTICATED'?401:403});
   }
