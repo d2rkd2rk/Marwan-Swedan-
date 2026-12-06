@@ -8,6 +8,7 @@ export async function POST(request:Request,{params}:{params:Promise<{slug:string
     const user = await session();
     if (!user) return NextResponse.json({error:'Sign in before submitting your investigation.'},{status:401});
     await ensureOpenCaseSchema();
+    await db.unsafe("delete from open_case_weekly_leaderboard where week_start < (date_trunc('week',now() at time zone 'Africa/Cairo') at time zone 'Africa/Cairo')");
     const {slug} = await params;
     const body = await request.json();
     const answers = body && body.answers && typeof body.answers==='object' ? body.answers : {};
