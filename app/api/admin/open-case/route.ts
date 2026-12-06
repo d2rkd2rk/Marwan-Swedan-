@@ -106,6 +106,9 @@ export async function DELETE(request:Request) {
         for(const file of files)await client.send(new DeleteObjectCommand({Bucket,Key:file.storage_key}));
       }
       await db.unsafe('delete from open_cases where id=$1',[caseId]);
+      const week=(await db.unsafe("select date_trunc('week',now() at time zone 'Africa/Cairo') at time zone 'Africa/Cairo' as value"))[0]?.value;
+      await db.unsafe("delete from open_case_weekly_leaderboard l where l.week_start=$1 and not exists(select 1 from open_case_submissions s where s.user_id=l.user_id and s.submitted_at >= $1)",[week]);
+      await db.unsafe("update open_case_weekly_leaderboard l set points=(select coalesce(sum(s.score),0)::int from open_case_submissions s where s.user_id=l.user_id and s.submitted_at >= $1),cases_solved=(select count(*)::int from open_case_submissions s where s.user_id=l.user_id and s.submitted_at >= $1),last_submitted_at=(select max(s.submitted_at) from open_case_submissions s where s.user_id=l.user_id and s.submitted_at >= $1) where l.week_start=$1 and exists(select 1 from open_case_submissions s where s.user_id=l.user_id and s.submitted_at >= $1)",[week]);
       await audit(user.id,'permanently_delete_open_case',request,{caseId,evidenceFiles:files.length});
       return NextResponse.json({ok:true,deleted:true});
     }
