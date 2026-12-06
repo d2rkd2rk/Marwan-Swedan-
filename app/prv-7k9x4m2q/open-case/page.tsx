@@ -9,7 +9,8 @@ const blankQuestion=():Question=>({type:'multiple_choice',prompt:'',options:['',
 const localDate=(value:string|null)=>{if(!value)return '';const date=new Date(value);return Number.isNaN(date.getTime())?'':new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16)};
 
 export default function OpenCaseManagement(){
- const [user,setUser]=useState<any>(null),[cases,setCases]=useState<CaseItem[]>([]),[editingId,setEditingId]=useState('');\n const [leaders,setLeaders]=useState<any[]>([]);
+ const [user,setUser]=useState<any>(null),[cases,setCases]=useState<CaseItem[]>([]),[editingId,setEditingId]=useState('');
+ const [leaders,setLeaders]=useState<any[]>([]);
  const [title,setTitle]=useState(''),[slug,setSlug]=useState(''),[description,setDescription]=useState(''),[difficulty,setDifficulty]=useState('Intermediate'),[points,setPoints]=useState('100'),[status,setStatus]=useState('draft'),[opensAt,setOpensAt]=useState(''),[closesAt,setClosesAt]=useState('');
  const [questions,setQuestions]=useState<Question[]>([blankQuestion()]),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[uploading,setUploading]=useState(false),[evidenceFiles,setEvidenceFiles]=useState<FileList|null>(null);
  const load=async()=>{const [response,ranking]=await Promise.all([fetch('/api/admin/open-case',{cache:'no-store'}),fetch('/api/admin/open-case/leaderboard',{cache:'no-store'})]);const data=await response.json(),rankData=await ranking.json();if(!response.ok)throw new Error(data.error||'Could not load cases.');if(!ranking.ok)throw new Error(rankData.error||'Could not load leaderboard.');setCases(data.cases||[]);setLeaders(rankData.leaders||[])};
