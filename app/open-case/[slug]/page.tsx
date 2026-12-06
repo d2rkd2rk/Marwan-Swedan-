@@ -23,7 +23,19 @@ export default async function OpenCaseDetailPage({params}:{params:Promise<{slug:
   const item:any=rows[0];
   const now=Date.now();
   if((item.opens_at&&new Date(item.opens_at).getTime()>now)||(item.closes_at&&new Date(item.closes_at).getTime()<=now))return <CaseDetailClient slug={slug} initialError="This investigation is not currently open."/>;
-  const questions=await db.unsafe("select id,position,question_type,prompt,options from open_case_questions where case_id=$1 order by position asc",[item.id]);
+  const questionRows=await db.unsafe("select id,position,question_type,prompt,options from open_case_questions where case_id=$1 order by position asc",[item.id]);
+  // Normalize JSONB options explicitly: depending on the database driver/runtime,
+  // a JSON column may arrive as either an already-parsed array or a JSON string.
+  const questions=questionRows.map((question:any)=>{
+   let options=question.options;
+   if(typeof options==='string'){
+    try{options=JSON.parse(options)}catch{options=[]}
+   }
+   if(!Array.isArray(options))options=[];
+   options=options.filter((option:any)=>typeof option==='string'&&option.trim().length>0);
+   if(question.question_type==='true_false'&&options.length===0)options=['True','False'];
+   return {...question,options};
+  });
   const prior=await db.unsafe("select score,correct_count,total_questions,submitted_at from open_case_submissions where case_id=$1 and user_id=$2 limit 1",[item.id,user.id]);
   return <CaseDetailClient slug={slug} initialCase={item} initialQuestions={questions as any[]} initialSubmission={prior[0]||null}/>;
  }catch(error){
