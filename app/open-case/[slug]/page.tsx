@@ -1,4 +1,4 @@
-import {redirect,notFound} from 'next/navigation';
+import {redirect} from 'next/navigation';
 import db from '@/lib/db';
 import {session} from '@/lib/auth';
 import {ensureOpenCaseSchema} from '@/lib/open-case';
@@ -8,15 +8,21 @@ export const dynamic='force-dynamic';
 
 export default async function OpenCaseDetailPage({params}:{params:Promise<{slug:string}>}){
  const {slug}=await params;
- const user=await session();
+ let user:any;
+ try{
+  user=await session();
+ }catch(error){
+  console.error('OPEN_CASE_SESSION_FAILED',error);
+  return <CaseDetailClient slug={slug} initialError="We couldn't verify your session. Please sign in again and reopen this case."/>;
+ }
  if(!user)redirect('/login?next='+encodeURIComponent('/open-case/'+slug));
  try{
   await ensureOpenCaseSchema();
   const rows=await db.unsafe("select id,title,slug,description,difficulty,points,opens_at,closes_at from open_cases where slug=$1 and status='published' limit 1",[slug]);
-  if(!rows.length)notFound();
+  if(!rows.length)return <CaseDetailClient slug={slug} initialError="This investigation does not exist or is no longer published."/>;
   const item:any=rows[0];
   const now=Date.now();
-  if((item.opens_at&&new Date(item.opens_at).getTime()>now)||(item.closes_at&&new Date(item.closes_at).getTime()<=now))notFound();
+  if((item.opens_at&&new Date(item.opens_at).getTime()>now)||(item.closes_at&&new Date(item.closes_at).getTime()<=now))return <CaseDetailClient slug={slug} initialError="This investigation is not currently open."/>;
   const questions=await db.unsafe("select id,position,question_type,prompt,options from open_case_questions where case_id=$1 order by position asc",[item.id]);
   const prior=await db.unsafe("select score,correct_count,total_questions,submitted_at from open_case_submissions where case_id=$1 and user_id=$2 limit 1",[item.id,user.id]);
   return <CaseDetailClient slug={slug} initialCase={item} initialQuestions={questions as any[]} initialSubmission={prior[0]||null}/>;
