@@ -9,6 +9,7 @@ type Question={id:string;position:number;question_type:'multiple_choice'|'true_f
 type Review={id:string;prompt:string;chosenAnswer:string;correctAnswer:string;correct:boolean;explanation:string};
 export default function CaseDetailClient({slug}:{slug:string}){
  const [item,setItem]=useState<any>(null),[questions,setQuestions]=useState<Question[]>([]),[answers,setAnswers]=useState<Record<string,string>>({});
+ const [evidence,setEvidence]=useState<any[]>([]),[downloading,setDownloading]=useState(false);
  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[busy,setBusy]=useState(false),[result,setResult]=useState<any>(null),[review,setReview]=useState<Review[]>([]);
  useEffect(()=>{
   fetch('/api/open-case/'+encodeURIComponent(slug),{cache:'no-store'}).then(async r=>{const data=await r.json();if(r.status===401){window.location.href='/login?next='+encodeURIComponent('/open-case/'+slug);return}if(!r.ok)throw new Error(data.error||'Could not load case.');setItem(data.case);setQuestions(data.questions||[]);if(data.submission)setResult({result:data.submission,alreadySubmitted:true});}).catch(e=>setError(e.message||'Could not load case.')).finally(()=>setLoading(false));
