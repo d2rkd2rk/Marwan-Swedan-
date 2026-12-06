@@ -21,8 +21,8 @@ export default function OpenCaseManagement(){
     setMessage('This case did not return its saved questions. Editing was stopped to protect the existing case data. Refresh and try again.');
     return;
    }
-   const restored=item.questions.map((q:any)=>({
-    type:q.question_type==='true_false'?'true_false':'multiple_choice',
+   const restored:Question[]=item.questions.map((q:any)=>({
+    type:(q.question_type==='true_false'?'true_false':'multiple_choice') as Question['type'],
     prompt:String(q.prompt||''),
     options:Array.isArray(q.options)?q.options.map((option:any)=>String(option)):['','',''],
     correctAnswer:String(q.correct_answer||''),
