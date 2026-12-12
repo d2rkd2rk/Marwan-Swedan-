@@ -67,6 +67,9 @@ export async function PATCH(request:Request) {
   try {
     const admin = await requireAdmin();
     await ensureInstructorSchema();
+    await db`alter table instructor_uploads add column if not exists duration_seconds integer not null default 0`;
+    await db`alter table lessons add column if not exists duration_seconds integer not null default 0`;
+    await db`alter table courses add column if not exists duration_seconds integer not null default 0`;
     const body = await request.json();
     const uploadId = String(body.uploadId||'');
     const action = String(body.action||'');
