@@ -5,6 +5,7 @@ import Link from 'next/link';
 import SiteNav from '@/app/components/SiteNav';
 import AdUnit from '@/app/components/AdUnit';
 import VideoPlayer from '@/app/components/VideoPlayer';
+import {formatDuration} from '@/lib/duration';
 
 const suggestedQuestions=[
   'الكورس ده مناسب للمبتدئين؟',
@@ -280,7 +281,7 @@ export default function CoursePage({params}:{params:Promise<{slug:string}>}){
         <p className="muted" style={{maxWidth:800,lineHeight:1.8}}>{c.description}</p>
         <div className="chips">
           <span className="chip">{c.level}</span>
-          <span className="chip">{Math.round(c.duration_minutes/60*10)/10} hours</span>
+          <span className="chip">{formatDuration(Number(c.duration_seconds)||Number(c.duration_minutes||0)*60)}</span>
           <span className="chip">{c.is_free?'Free':`${c.price} EGP`}</span>
           <span className="chip">{data.enrolled?'Access granted':'Access pending'}</span>
         </div>

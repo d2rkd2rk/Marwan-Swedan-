@@ -28,7 +28,10 @@ export async function GET(_:Request,{params}:{params:Promise<{slug:string}>}){
     const user=await session();
     const {slug}=await params;
     if(!process.env.DATABASE_URL)return NextResponse.json({error:'Database is not configured.'},{status:503});
-    const rows=await db`select id,title,slug,description,category,level,coalesce((select sum(l.duration_minutes)::int from lessons l where l.course_id=courses.id),0) as duration_minutes,thumbnail_url,ai_context,is_free,price,published from courses where slug=${slug} and published=true limit 1`;
+    await db`alter table lessons add column if not exists duration_seconds integer not null default 0`;
+    await db`alter table courses add column if not exists duration_seconds integer not null default 0`;
+    await db`update lessons set duration_seconds=duration_minutes*60 where duration_seconds=0 and duration_minutes>0`;
+    const rows=await db`select id,title,slug,description,category,level,coalesce((select sum(l.duration_seconds)::int from lessons l where l.course_id=courses.id),0) as duration_seconds,coalesce((select round(sum(l.duration_seconds)::numeric/60)::int from lessons l where l.course_id=courses.id),0) as duration_minutes,thumbnail_url,ai_context,is_free,price,published from courses where slug=${slug} and published=true limit 1`;
     const course=rows[0] as any;
     if(!course)return NextResponse.json({error:'Course not found.'},{status:404});
     await db`alter table lessons add column if not exists is_public_preview boolean not null default false`;
@@ -37,7 +40,7 @@ export async function GET(_:Request,{params}:{params:Promise<{slug:string}>}){
     const isInstructor=user?.role==='instructor';
     let enrolled=Boolean(isAdmin);
     if(user&&!enrolled)enrolled=await hasCourseAccess(user.id,course.id);
-    const lessons=await db`select id,title,slug,position,duration_minutes,published,is_public_preview,video_url,file_url,file_name from lessons where course_id=${course.id} and published=true order by position asc`;
+    const lessons=await db`select id,title,slug,position,duration_minutes,duration_seconds,published,is_public_preview,video_url,file_url,file_name from lessons where course_id=${course.id} and published=true order by position asc`;
     let quizzes:any[]=[];
     if(enrolled){
       await ensureQuizSchema();
@@ -57,7 +60,7 @@ export async function GET(_:Request,{params}:{params:Promise<{slug:string}>}){
           }))
       }));
     }
-    const safeLessons=enrolled?lessons:lessons.map((l:any)=>({id:l.id,title:l.title,slug:l.slug,position:l.position,duration_minutes:l.duration_minutes,published:l.published,is_public_preview:Boolean(l.is_public_preview),...(l.is_public_preview?{video_url:l.video_url,file_url:l.file_url,file_name:l.file_name}:{})}));
+    const safeLessons=enrolled?lessons:lessons.map((l:any)=>({id:l.id,title:l.title,slug:l.slug,position:l.position,duration_minutes:l.duration_minutes,duration_seconds:l.duration_seconds,published:l.published,is_public_preview:Boolean(l.is_public_preview),...(l.is_public_preview?{video_url:l.video_url,file_url:l.file_url,file_name:l.file_name}:{})}));
     let progress:any[]=[];
     if(enrolled){
       await db`alter table lesson_progress add column if not exists progress_seconds integer not null default 0`;
