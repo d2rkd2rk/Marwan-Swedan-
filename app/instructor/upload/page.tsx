@@ -34,6 +34,7 @@ export default function InstructorUploadPage(){
   if(!file.type.startsWith('video/')){setMessage('Please select a video file.');return}
   setBusy(true);setMessage('Preparing secure upload…');
   try{
+   const detectedDuration=await readVideoDuration(file);
    const signed=await fetch('/api/admin/upload/presign',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({courseId,namespace:'courses',name:file.name,type:file.type,size:file.size})});
    const signedData=await signed.json();
    if(!signed.ok)throw new Error(signedData.error||'Could not prepare upload.');
@@ -50,7 +51,7 @@ export default function InstructorUploadPage(){
    const response=await fetch('/api/instructor/uploads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({courseId,title,fileUrl:signedData.url,fileName:file.name,durationSeconds:detectedDuration})});
    const data=await response.json();
    if(!response.ok)throw new Error(data.error||'Could not submit video.');
-   setTitle('');setFile(null);
+   setTitle('');setFile(null);setDurationSeconds(0);
    const picker=document.getElementById('instructor-video-file') as HTMLInputElement|null;
    if(picker)picker.value='';
    setMessage('Video submitted successfully. It will remain private until the academy administrator reviews it.');
