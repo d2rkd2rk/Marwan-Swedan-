@@ -1,4 +1,4 @@
-export function formatDuration(totalSeconds:number):string{
+export function formatDuration(totalSeconds:number,includeSeconds=false):string{
  const total=Math.max(0,Math.floor(Number(totalSeconds)||0));
  const hours=Math.floor(total/3600);
  const minutes=Math.floor((total%3600)/60);
@@ -6,7 +6,8 @@ export function formatDuration(totalSeconds:number):string{
  const parts:string[]=[];
  if(hours)parts.push(`${hours} ${hours===1?'hour':'hours'}`);
  if(minutes)parts.push(`${minutes} ${minutes===1?'minute':'minutes'}`);
- if(!hours&&!minutes&&seconds)parts.push(`${seconds} ${seconds===1?'second':'seconds'}`);
+ if(includeSeconds&&seconds)parts.push(`${seconds} ${seconds===1?'second':'seconds'}`);
+ if(!hours&&!minutes&&!seconds)parts.push('0 minutes');
  return parts.length?parts.join(' '):'0 minutes';
 }
 
