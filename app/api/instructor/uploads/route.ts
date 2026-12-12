@@ -22,11 +22,13 @@ export async function POST(request:Request) {
     const user = await requireUser();
     if (user.role !== 'instructor') return NextResponse.json({error:'Instructor access required.'},{status:403});
     await ensureInstructorSchema();
+    await db`alter table instructor_uploads add column if not exists duration_seconds integer not null default 0`;
     const body = await request.json();
     const courseId = String(body.courseId||'');
     const title = String(body.title||'').trim().slice(0,180);
     const fileName = String(body.fileName||'').trim().slice(0,255);
     const fileUrl = String(body.fileUrl||'').trim();
+    const durationSeconds = Math.max(0,Math.round(Number(body.durationSeconds||0)));
     if (!courseId || !title || !fileName || !fileUrl) return NextResponse.json({error:'Course, lesson title and video are required.'},{status:400});
     if (!(await instructorHasCourse(user.id,courseId))) return NextResponse.json({error:'You are not assigned to this course.'},{status:403});
     const courseRows=await db`select title from courses where id=${courseId} limit 1`;
@@ -39,7 +41,7 @@ export async function POST(request:Request) {
     } catch {
       return NextResponse.json({error:'Invalid video reference.'},{status:400});
     }
-    const rows = await db`insert into instructor_uploads(instructor_id,course_id,title,file_url,file_name) values(${user.id},${courseId},${title},${fileUrl},${fileName}) returning id`;
+    const rows = await db`insert into instructor_uploads(instructor_id,course_id,title,file_url,file_name,duration_seconds) values(${user.id},${courseId},${title},${fileUrl},${fileName},${durationSeconds}) returning id`;
     await audit(user.id,'submit_instructor_video',request,{uploadId:rows[0].id,courseId});
     try {
       await sendRoleNotification(
