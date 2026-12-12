@@ -6,7 +6,7 @@ export function formatDuration(totalSeconds:number,includeSeconds=false):string{
  const parts:string[]=[];
  if(hours)parts.push(`${hours} ${hours===1?'hour':'hours'}`);
  if(minutes)parts.push(`${minutes} ${minutes===1?'minute':'minutes'}`);
- if(includeSeconds&&seconds)parts.push(`${seconds} ${seconds===1?'second':'seconds'}`);
+ if((includeSeconds||(!hours&&!minutes))&&seconds)parts.push(`${seconds} ${seconds===1?'second':'seconds'}`);
  if(!hours&&!minutes&&!seconds)parts.push('0 minutes');
  return parts.length?parts.join(' '):'0 minutes';
 }
