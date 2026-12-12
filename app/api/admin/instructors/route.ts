@@ -9,10 +9,14 @@ export async function GET() {
   try {
     await requireAdmin();
     await ensureInstructorSchema();
+    await db`alter table instructor_uploads add column if not exists duration_seconds integer not null default 0`;
+    await db`alter table lessons add column if not exists duration_seconds integer not null default 0`;
+    await db`alter table courses add column if not exists duration_seconds integer not null default 0`;
+    await db`update lessons set duration_seconds=duration_minutes*60 where duration_seconds=0 and duration_minutes>0`;
     const [instructors, assignments, uploads] = await Promise.all([
       db`select id,name,email,username from users where role='instructor' order by name asc`,
       db`select ic.id,ic.user_id,ic.course_id,ic.created_at,u.name,u.email,u.username,c.title as course_title from instructor_courses ic join users u on u.id=ic.user_id join courses c on c.id=ic.course_id order by ic.created_at desc`,
-      db`select iu.id,iu.title,iu.file_url,iu.file_name,iu.status,iu.created_at,u.name as instructor_name,u.username,c.title as course_title,c.id as course_id from instructor_uploads iu join users u on u.id=iu.instructor_id join courses c on c.id=iu.course_id order by case when iu.status='pending' then 0 else 1 end,iu.created_at desc limit 200`
+      db`select iu.id,iu.title,iu.file_url,iu.file_name,iu.duration_seconds,iu.status,iu.created_at,u.name as instructor_name,u.username,c.title as course_title,c.id as course_id from instructor_uploads iu join users u on u.id=iu.instructor_id join courses c on c.id=iu.course_id order by case when iu.status='pending' then 0 else 1 end,iu.created_at desc limit 200`
     ]);
     const [users,courses] = await Promise.all([
       db`select id,name,email,username,role from users where role<>'admin' order by created_at desc`,
@@ -81,7 +85,10 @@ export async function PATCH(request:Request) {
       const positionRows = await tx`select coalesce(max(position),0)::int+1 as position from lessons where course_id=${upload.course_id}`;
       const existing = await tx`select id from lessons where course_id=${upload.course_id} and slug=${slugBase} limit 1`;
       const slug = existing.length ? `${slugBase}-${crypto.randomUUID().slice(0,8)}` : slugBase;
-      const lessons = await tx`insert into lessons(course_id,title,slug,position,duration_minutes,file_url,file_name,content,published) values(${upload.course_id},${upload.title},${slug},${positionRows[0].position},0,${upload.file_url},${upload.file_name},'',true) returning id`;
+      const durationSeconds=Math.max(0,Math.round(Number(upload.duration_seconds)||0));
+      const durationMinutes=Math.round(durationSeconds/60);
+      const lessons = await tx`insert into lessons(course_id,title,slug,position,duration_minutes,duration_seconds,file_url,file_name,content,published) values(${upload.course_id},${upload.title},${slug},${positionRows[0].position},${durationMinutes},${durationSeconds},${upload.file_url},${upload.file_name},'',true) returning id`;
+      await tx`update courses set duration_seconds=(select coalesce(sum(duration_seconds),0)::int from lessons where course_id=${upload.course_id}),duration_minutes=(select coalesce(round(sum(duration_seconds)::numeric/60),0)::int from lessons where course_id=${upload.course_id}),updated_at=now() where id=${upload.course_id}`;
       lessonId = String(lessons[0].id);
       await tx`update instructor_uploads set status='approved',lesson_id=${lessonId},reviewed_by=${admin.id},reviewed_at=now() where id=${uploadId} and status='pending'`;
     });
