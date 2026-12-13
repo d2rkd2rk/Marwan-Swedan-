@@ -11,7 +11,7 @@ type Props = {
 };
 
 function formatRecipientName(value:string){
-  return value.replace(/(^|[\s-])([a-z])/g,(_match,separator,letter)=>separator+letter.toUpperCase());
+  return value.replace(/(^|[\\s-])([a-z])/g,(_match,separator,letter)=>separator+letter.toUpperCase());
 }
 
 export default function ProvenraCertificate({name,title,date,kind,certificateId,verifyUrl}:Props) {
@@ -29,7 +29,7 @@ export default function ProvenraCertificate({name,title,date,kind,certificateId,
       <div className={styles.nameplate} aria-hidden="true" />
       <div className={styles.recipient}>{formatRecipientName(name)}</div>
       <div className={styles.completion}>
-        <span>has successfully completed {kind === 'course' ? 'the course' : 'the learning path'}</span>
+        <span>has successfully completed {kind === 'course' ? 'the course' : 'the learning path'} in </span>
         <strong>{title}</strong>
       </div>
       <div className={styles.date}>{date}</div>
