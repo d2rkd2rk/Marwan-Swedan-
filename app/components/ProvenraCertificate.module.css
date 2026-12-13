@@ -1,12 +1,17 @@
 .certificate{position:relative;isolation:isolate;width:100%;aspect-ratio:16/9;overflow:hidden;background:#030b18;color:#f4f1e9;box-shadow:0 22px 65px rgba(0,0,0,.35);print-color-adjust:exact;-webkit-print-color-adjust:exact}
 .artwork{object-fit:fill;z-index:-1}
-/* Keep the recipient and completion line directly on the clean certificate artwork. */
+/* The artwork already contains all certificate wording. Only overlay the recipient and course title. */
 .recipient{position:absolute;z-index:1;left:14%;right:14%;top:44.5%;height:12%;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;color:#e8c36d;font-family:'Great Vibes',cursive;font-size:clamp(35px,5.1vw,74px);line-height:1;text-shadow:0 2px 12px rgba(221,174,81,.24);white-space:nowrap}
-.completion{position:absolute;z-index:2;left:13%;right:13%;top:58%;min-height:12%;display:block;padding:8px 10px;text-align:center;background:transparent;border:0;box-shadow:none;color:#f0f1f5;font-size:clamp(12px,1.45vw,19px);line-height:1.45}
-.completion span{font-size:inherit;line-height:inherit}
-.completion strong{display:inline;color:#efc66f;font-size:clamp(13px,1.75vw,24px);line-height:1.35;font-weight:700;overflow-wrap:anywhere}
-@media(max-width:650px){.recipient{top:44.5%;font-size:clamp(21px,5.4vw,38px)}.completion{left:9%;right:9%;top:58%;padding:3px 4px;font-size:clamp(7px,1.55vw,10px);line-height:1.3}.completion strong{font-size:clamp(8px,1.9vw,13px)}}
-@media print{@page{size:16in 9in;margin:0}.certificate{width:16in;height:9in;aspect-ratio:auto;box-shadow:none;break-inside:avoid}.artwork{object-fit:fill}}
+.courseTitle{position:absolute;z-index:2;left:66%;right:8%;top:58%;min-height:7%;display:flex;align-items:center;justify-content:flex-start;text-align:left;background:transparent;border:0;box-shadow:none;padding:0;color:#efc66f;font-size:clamp(13px,1.75vw,24px);line-height:1.25;font-weight:700;overflow-wrap:anywhere}
+@media(max-width:650px){.recipient{top:44.5%;font-size:clamp(21px,5.4vw,38px)}.courseTitle{left:66%;right:7%;top:58%;font-size:clamp(8px,1.9vw,13px)}}
+@media print{
+  @page{size:16in 9in;margin:0}
+  :global(html),:global(body){width:16in!important;height:9in!important;margin:0!important;padding:0!important;overflow:hidden!important}
+  :global(body *){visibility:hidden!important}
+  .certificate,.certificate *{visibility:visible!important}
+  .certificate{position:fixed!important;left:0!important;top:0!important;width:16in!important;height:9in!important;aspect-ratio:auto!important;margin:0!important;box-shadow:none!important;break-inside:avoid!important;page-break-inside:avoid!important}
+  .artwork{object-fit:fill}
+}
 .verificationQr{position:absolute;z-index:3;right:5.2%;bottom:7%;width:clamp(42px,6.5vw,78px);display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px;background:#fff;border:1px solid #d7b66f;border-radius:3px;text-decoration:none}.verificationQr img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain}.verificationQr span{font:700 clamp(5px,.6vw,8px)/1 Arial,sans-serif;letter-spacing:.12em;color:#111}
 @media(max-width:650px){.verificationQr{right:3%;bottom:5%;width:clamp(32px,8vw,48px);padding:2px}}
 @media print{.verificationQr{print-color-adjust:exact;-webkit-print-color-adjust:exact}}

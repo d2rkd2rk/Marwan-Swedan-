@@ -11,10 +11,10 @@ type Props = {
 };
 
 function formatRecipientName(value:string){
-  return value.replace(/(^|[\s-])([a-z])/g,(_match,separator,letter)=>separator+letter.toUpperCase());
+  return value.replace(/(^|[\\s-])([a-z])/g,(_match,separator,letter)=>separator+letter.toUpperCase());
 }
 
-export default function ProvenraCertificate({name,title,kind,certificateId,verifyUrl}:Props) {
+export default function ProvenraCertificate({name,title,certificateId,verifyUrl}:Props) {
   return (
     <article className={styles.certificate}>
       <Image
@@ -27,10 +27,7 @@ export default function ProvenraCertificate({name,title,kind,certificateId,verif
         className={styles.artwork}
       />
       <div className={styles.recipient}>{formatRecipientName(name)}</div>
-      <div className={styles.completion}>
-        <span>has successfully completed {kind === 'course' ? 'the course' : 'the learning path'} in </span>
-        <strong>{title}</strong>
-      </div>
+      <div className={styles.courseTitle}>{title}</div>
       <a className={styles.verificationQr} href={verifyUrl} aria-label={'Verify certificate '+certificateId}>
         <img src={'https://quickchart.io/qr?size=180&margin=1&text='+encodeURIComponent(verifyUrl)} alt={'QR code to verify certificate '+certificateId}/>
         <span>VERIFY</span>
