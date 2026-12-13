@@ -14,7 +14,7 @@ export default function Admin(){
  const [q,setQ]=useState(''),[accessQ,setAccessQ]=useState(''),[msg,setMsg]=useState(''),[selectedAccessUsers,setSelectedAccessUsers]=useState<string[]>([]),[bulkCourseId,setBulkCourseId]=useState(''),[bulkGranting,setBulkGranting]=useState(false),[selectedCourse,setSelectedCourse]=useState(''),[editingCourseId,setEditingCourseId]=useState(''),[editingLessonId,setEditingLessonId]=useState(''),[preview,setPreview]=useState(false),[draggedId,setDraggedId]=useState(''),[announcementTitle,setAnnouncementTitle]=useState(''),[announcementBody,setAnnouncementBody]=useState(''),[sendingAnnouncement,setSendingAnnouncement]=useState(false);
  const [emailSearch,setEmailSearch]=useState(''),[emailRecipients,setEmailRecipients]=useState<any[]>([]),[emailSelected,setEmailSelected]=useState<any[]>([]),[emailSubject,setEmailSubject]=useState(''),[emailBody,setEmailBody]=useState(''),[emailSending,setEmailSending]=useState(false),[emailStatus,setEmailStatus]=useState('');
  const [upload,setUpload]=useState<UploadState|null>(null),[thumbnailFile,setThumbnailFile]=useState<File|null>(null),uploadStarted=useRef(0),uploadXhr=useRef<XMLHttpRequest|null>(null);
- const [rescan,setRescan]=useState<any>({running:false,courseName:'',courseIndex:0,totalCourses:0,videoTitle:'',videoIndex:0,totalVideos:0,detectedDuration:0,updated:0,failed:0,skipped:0,message:'',failures:[] as string[]});
+ const [rescan,setRescan]=useState<any>({running:false,courseName:'',courseIndex:0,totalCourses:0,videoTitle:'',videoIndex:0,totalVideos:0,detectedDuration:0,updated:0,failed:0,skipped:0,alreadyScanned:0,message:'',issues:[] as any[]});
  const rescanLock=useRef(false);
  const emptyCourse={title:'',slug:'',description:'',category:'Cybersecurity',level:'Beginner',durationMinutes:0,thumbnailUrl:'',isFree:true,price:0,published:false,certificateEnabled:false,whatsappNumber:''};
  const emptyLesson={title:'',slug:'',durationSeconds:0,videoUrl:'',content:'',published:true,position:1,file:null};
@@ -75,13 +75,17 @@ export default function Admin(){
   video.onabort=()=>finish(new Error('Video metadata request was interrupted.'));
   video.src=url;video.load();
  });
+ const recordScanStatus=async(lessonId:string,status:'failed'|'skipped',url:string|null,reason:string)=>{
+  const response=await fetch('/api/admin/lessons',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'record_duration_scan',lessonId,status,scanUrl:url,reason})});
+  if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||'Could not save scan status.');}
+ };
  const runDurationRescan=async()=>{
   if(rescanLock.current)return;
   rescanLock.current=true;
-  let updated=0,failed=0,skipped=0;
-  const failures:string[]=[];
+  let updated=0,failed=0,skipped=0,alreadyScanned=0;
+  const issues:any[]=[];
   const queue:any[]=[];
-  setRescan({running:true,courseName:'Preparing scan…',courseIndex:0,totalCourses:courses.length,videoTitle:'',videoIndex:0,totalVideos:0,detectedDuration:0,updated:0,failed:0,skipped:0,message:'Loading course lists one at a time…',failures:[]});
+  setRescan({running:true,courseName:'Preparing scan…',courseIndex:0,totalCourses:courses.length,videoTitle:'',videoIndex:0,totalVideos:0,detectedDuration:0,updated:0,failed:0,skipped:0,alreadyScanned:0,message:'Checking which videos need scanning…',issues:[]});
   try{
    const response=await fetch('/api/admin/lessons?allForDurationRescan=1',{cache:'no-store'});
    const data=await response.json();
@@ -93,41 +97,60 @@ export default function Admin(){
    }
    for(let ci=0;ci<courses.length;ci++){
     const course=courses[ci];
-    setRescan((old:any)=>({...old,courseName:course.title,courseIndex:ci+1,message:'Preparing videos for this course…'}));
+    setRescan((old:any)=>({...old,courseName:course.title,courseIndex:ci+1,message:'Checking '+course.title+'…'}));
     for(const lesson of lessonsByCourse.get(String(course.id))||[]){
      const url=directVideoUrl(lesson);
-     if(url)queue.push({course,lesson,url});else skipped++;
+     const sameFile=String(lesson.duration_scan_url||'')===String(url||'');
+     const priorStatus=String(lesson.duration_scan_status||'');
+     if(sameFile&&['done','failed','skipped'].includes(priorStatus)){
+      alreadyScanned++;
+      if(priorStatus==='failed'||priorStatus==='skipped'){
+       if(priorStatus==='failed')failed++;else skipped++;
+       issues.push({course:course.title,video:lesson.title||'Untitled video',reason:lesson.duration_scan_message||'Previously marked '+priorStatus,status:priorStatus});
+      }
+      continue;
+     }
+     if(!url){
+      skipped++;
+      const reason='No supported direct video file URL was found for this lesson.';
+      issues.push({course:course.title,video:lesson.title||'Untitled video',reason,status:'skipped'});
+      try{await recordScanStatus(String(lesson.id),'skipped',null,reason);}catch(error:any){issues.push({course:course.title,video:lesson.title||'Untitled video',reason:'Could not save skip status: '+error.message,status:'failed'});}
+      continue;
+     }
+     queue.push({course,lesson,url});
     }
-    setRescan((old:any)=>({...old,updated,failed,skipped,message:'Preparing the next course…'}));
+    setRescan((old:any)=>({...old,updated,failed,skipped,alreadyScanned,issues:issues.slice(),message:'Prepared '+course.title+'.'}));
    }
-   setRescan((old:any)=>({...old,totalVideos:queue.length,skipped,failed,failures:failures.slice(-5),message:queue.length?'Starting sequential video checks…':'No direct video files were found to scan.'}));
+   setRescan((old:any)=>({...old,totalVideos:queue.length,skipped,failed,alreadyScanned,issues:issues.slice(),message:queue.length?'Scanning only new or changed videos…':'No new videos need scanning.'}));
    for(let i=0;i<queue.length;i++){
     const item=queue[i];
     setRescan((old:any)=>({...old,courseName:item.course.title,courseIndex:courses.findIndex((c:any)=>c.id===item.course.id)+1,videoTitle:item.lesson.title,videoIndex:i+1,detectedDuration:0,message:'Reading video metadata…'}));
     try{
      const seconds=await readStoredVideoDuration(item.url);
      setRescan((old:any)=>({...old,detectedDuration:seconds,message:'Detected '+formatDuration(seconds,true)+'. Saving duration…'}));
-     const response=await fetch('/api/admin/lessons',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'update_duration',lessonId:item.lesson.id,durationSeconds:seconds})});
-     const data=await response.json();
-     if(!response.ok)throw new Error(data.error||'Could not save duration.');
+     const save=await fetch('/api/admin/lessons',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'update_duration',lessonId:item.lesson.id,durationSeconds:seconds,scanUrl:item.url})});
+     const saved=await save.json();
+     if(!save.ok)throw new Error(saved.error||'Could not save duration.');
      setLessons((current:any[])=>current.map(lesson=>lesson.id===item.lesson.id?{...lesson,duration_seconds:seconds,duration_minutes:Math.round(seconds/60)}:lesson));
      updated++;
     }catch(error:any){
-     failed++;failures.push(item.course.title+' / '+item.lesson.title+': '+(error.message||'Scan failed.'));
+     failed++;
+     const reason=error.message||'Video scan failed.';
+     issues.push({course:item.course.title,video:item.lesson.title||'Untitled video',reason,status:'failed'});
+     try{await recordScanStatus(String(item.lesson.id),'failed',item.url,reason);}catch(saveError:any){issues.push({course:item.course.title,video:item.lesson.title||'Untitled video',reason:'Could not save failure status: '+saveError.message,status:'failed'});}
     }
-    setRescan((old:any)=>({...old,updated,failed,skipped,failures:failures.slice(-5),message:'Saved result. Moving to the next video…'}));
+    setRescan((old:any)=>({...old,updated,failed,skipped,alreadyScanned,issues:issues.slice(),message:'Saved result. Moving to the next video…'}));
     if(i<queue.length-1)await new Promise(resolve=>window.setTimeout(resolve,350));
    }
-   setRescan((old:any)=>({...old,running:false,updated,failed,skipped,failures:failures.slice(-5),message:'Scan finished. Successful durations were saved individually.'}));
+   setRescan((old:any)=>({...old,running:false,updated,failed,skipped,alreadyScanned,issues:issues.slice(),message:'Scan finished. Successful results are saved; unchanged videos will be skipped next time.'}));
    rescanLock.current=false;
    await load();
    if(selectedCourse)await loadLessons(selectedCourse);
   }catch(error:any){
    rescanLock.current=false;
-   setRescan((old:any)=>({...old,running:false,updated,failed,skipped,failures:failures.slice(-5),message:error.message||'The scan stopped unexpectedly. Saved durations remain saved.'}));
+   setRescan((old:any)=>({...old,running:false,updated,failed,skipped,alreadyScanned,issues:issues.slice(),message:error.message||'The scan stopped unexpectedly. Saved durations remain saved.'}));
   }
  };
-
  const current=courses.find(c=>c.id===selectedCourse)||null;
  if(me===null)return <main><div className="shell"><div className="section"><p className="muted">Checking administrator session…</p></div></div></main>;
  if(me.role!=='admin')return <main><div className="shell"><div className="section"><div className="error">Administrator access required.</div><Link className="btn" href="/">Back</Link></div></div></main>;
@@ -137,16 +160,22 @@ export default function Admin(){
 </div>
  <div className="card">
   <div className="cardHead"><div><div className="eyebrow">Video maintenance</div><h3>Detect old video durations</h3></div><span className="statusPill">{rescan.running?'SCANNING':'READY'}</span></div>
-  <p className="small muted">Checks courses and videos one by one. Each successful result is saved immediately, and the course total is recalculated. Videos that are not direct video files or cannot be read are skipped or reported without changing their files.</p>
-  <div className="actions"><button className="btn primary" onClick={runDurationRescan} disabled={rescan.running||courses.length===0}>{rescan.running?'Scanning…':'Scan all course videos'}</button></div>
+  <p className="small muted">Scans only new or changed videos, one at a time. Successful results are saved immediately. Previously scanned files are skipped automatically.</p>
+  <div className="actions"><button className="btn primary" onClick={runDurationRescan} disabled={rescan.running||courses.length===0}>{rescan.running?'Scanning…':'Scan new course videos'}</button></div>
   {(rescan.running||rescan.message)&&<div style={{marginTop:14}} role="status" aria-live="polite">
    <b>{rescan.message}</b>
    {rescan.courseName&&<p className="small muted" style={{margin:'7px 0'}}>Course {rescan.courseIndex||0}/{rescan.totalCourses}: {rescan.courseName}</p>}
    {rescan.videoTitle&&<p className="small muted" style={{margin:'7px 0'}}>Video {rescan.videoIndex}/{rescan.totalVideos}: {rescan.videoTitle}</p>}
    {rescan.detectedDuration>0&&<p className="small muted" style={{margin:'7px 0'}}>Detected duration: {formatDuration(rescan.detectedDuration,true)}</p>}
    {rescan.totalVideos>0&&<div style={{height:8,borderRadius:999,background:'rgba(255,255,255,.08)',overflow:'hidden',margin:'10px 0'}}><div style={{height:'100%',width:(Math.min(100,((rescan.updated+rescan.failed)/rescan.totalVideos)*100))+'%',background:'currentColor',transition:'width .2s ease'}}/></div>}
-   <div className="chips"><span className="chip">Saved: {rescan.updated}</span><span className="chip">Failed: {rescan.failed}</span><span className="chip">Skipped: {rescan.skipped}</span></div>
-   {rescan.failures?.length>0&&<div className="small muted" style={{marginTop:8}}>Recent issues: {rescan.failures.join(' · ')}</div>}
+   <div className="chips"><span className="chip">New saved: {rescan.updated}</span><span className="chip">Failed: {rescan.failed}</span><span className="chip">Skipped: {rescan.skipped}</span><span className="chip">Already checked: {rescan.alreadyScanned}</span></div>
+   {rescan.issues?.length>0&&<div style={{marginTop:12}}>
+    <b>Videos needing manual review</b>
+    {rescan.issues.map((item:any,index:number)=><div key={index} className="small muted" style={{padding:'8px 0',borderTop:'1px solid rgba(255,255,255,.08)'}}>
+     <b>{item.course} / {item.video}</b> <span className="statusPill">{item.status==='failed'?'FAILED':'SKIPPED'}</span>
+     <div>{item.reason}</div>
+    </div>)}
+   </div>}
   </div>}
  </div>{msg&&<div className="success">{msg}</div>}
  <div className="adminGrid"><aside className="card courseList"><div className="courseListHead"><h3>Your playlists</h3><span>{courses.length}</span></div>{courses.length===0?<p className="muted small">No playlists yet.</p>:courses.map(c=><div className={'courseListItem '+(selectedCourse===c.id?'active':'')} key={c.id}><button onClick={()=>loadLessons(c.id)}><span><b>{c.title}</b><small>{c.published?'Published':'Draft'} · {c.is_free?'Free':`${c.price} EGP`}</small></span><i>→</i></button><div className="courseListActions"><button onClick={()=>editCourse(c)}>Edit</button><button onClick={()=>deleteCourse(c.id)}>Delete</button></div></div>)}{selectedCourse&&<div className="courseRoster"><div className="courseListHead"><h3>Course overview</h3><span>{selectedCourseStudentCount} students</span></div><p className="small muted">{current?.title||'Selected course'} · {lessons.length} videos</p>{lessons.length===0?<p className="small muted">No videos uploaded yet.</p>:<div className="courseRosterVideos">{lessons.map((lesson:any)=><div className="courseRosterVideo" key={lesson.id}><b>{lesson.title}</b><small>{(Number(lesson.duration_seconds)||Number(lesson.duration_minutes||0)*60)>0?formatDuration(Number(lesson.duration_seconds)||Number(lesson.duration_minutes||0)*60,true):'Duration not set'} · {lesson.published?'Published':'Draft'}</small></div>)}</div>}</div>}<button className="btn primary full" onClick={()=>{setForm(emptyCourse);setThumbnailFile(null);setEditingCourseId('');setSelectedCourse('');setLessons([]);setSelectedCourseStudentCount(0)}}>+ New playlist</button></aside>
