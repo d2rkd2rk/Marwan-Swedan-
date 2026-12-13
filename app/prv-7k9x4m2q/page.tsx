@@ -14,7 +14,7 @@ export default function Admin(){
  const [q,setQ]=useState(''),[accessQ,setAccessQ]=useState(''),[msg,setMsg]=useState(''),[selectedAccessUsers,setSelectedAccessUsers]=useState<string[]>([]),[bulkCourseId,setBulkCourseId]=useState(''),[bulkGranting,setBulkGranting]=useState(false),[selectedCourse,setSelectedCourse]=useState(''),[editingCourseId,setEditingCourseId]=useState(''),[editingLessonId,setEditingLessonId]=useState(''),[preview,setPreview]=useState(false),[draggedId,setDraggedId]=useState(''),[announcementTitle,setAnnouncementTitle]=useState(''),[announcementBody,setAnnouncementBody]=useState(''),[sendingAnnouncement,setSendingAnnouncement]=useState(false);
  const [emailSearch,setEmailSearch]=useState(''),[emailRecipients,setEmailRecipients]=useState<any[]>([]),[emailSelected,setEmailSelected]=useState<any[]>([]),[emailSubject,setEmailSubject]=useState(''),[emailBody,setEmailBody]=useState(''),[emailSending,setEmailSending]=useState(false),[emailStatus,setEmailStatus]=useState('');
  const [upload,setUpload]=useState<UploadState|null>(null),[thumbnailFile,setThumbnailFile]=useState<File|null>(null),uploadStarted=useRef(0),uploadXhr=useRef<XMLHttpRequest|null>(null);
- const [rescan,setRescan]=useState<any>({running:false,courseName:'',courseIndex:0,totalCourses:0,videoTitle:'',videoIndex:0,totalVideos:0,updated:0,failed:0,skipped:0,message:'',failures:[] as string[]});
+ const [rescan,setRescan]=useState<any>({running:false,courseName:'',courseIndex:0,totalCourses:0,videoTitle:'',videoIndex:0,totalVideos:0,detectedDuration:0,updated:0,failed:0,skipped:0,message:'',failures:[] as string[]});
  const rescanLock=useRef(false);
  const emptyCourse={title:'',slug:'',description:'',category:'Cybersecurity',level:'Beginner',durationMinutes:0,thumbnailUrl:'',isFree:true,price:0,published:false,certificateEnabled:false,whatsappNumber:''};
  const emptyLesson={title:'',slug:'',durationSeconds:0,videoUrl:'',content:'',published:true,position:1,file:null};
@@ -81,7 +81,7 @@ export default function Admin(){
   let updated=0,failed=0,skipped=0;
   const failures:string[]=[];
   const queue:any[]=[];
-  setRescan({running:true,courseName:'Preparing scan…',courseIndex:0,totalCourses:courses.length,videoTitle:'',videoIndex:0,totalVideos:0,updated:0,failed:0,skipped:0,message:'Loading course lists one at a time…',failures:[]});
+  setRescan({running:true,courseName:'Preparing scan…',courseIndex:0,totalCourses:courses.length,videoTitle:'',videoIndex:0,totalVideos:0,detectedDuration:0,updated:0,failed:0,skipped:0,message:'Loading course lists one at a time…',failures:[]});
   try{
    const response=await fetch('/api/admin/lessons?allForDurationRescan=1',{cache:'no-store'});
    const data=await response.json();
@@ -106,9 +106,11 @@ export default function Admin(){
     setRescan((old:any)=>({...old,courseName:item.course.title,courseIndex:courses.findIndex((c:any)=>c.id===item.course.id)+1,videoTitle:item.lesson.title,videoIndex:i+1,message:'Reading video metadata…'}));
     try{
      const seconds=await readStoredVideoDuration(item.url);
+     setRescan((old:any)=>({...old,detectedDuration:seconds,message:'Detected '+formatDuration(seconds,true)+'. Saving duration…'}));
      const response=await fetch('/api/admin/lessons',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'update_duration',lessonId:item.lesson.id,durationSeconds:seconds})});
      const data=await response.json();
      if(!response.ok)throw new Error(data.error||'Could not save duration.');
+     setLessons((current:any[])=>current.map(lesson=>lesson.id===item.lesson.id?{...lesson,duration_seconds:seconds,duration_minutes:Math.round(seconds/60)}:lesson));
      updated++;
     }catch(error:any){
      failed++;failures.push(item.course.title+' / '+item.lesson.title+': '+(error.message||'Scan failed.'));
@@ -141,6 +143,7 @@ export default function Admin(){
    <b>{rescan.message}</b>
    {rescan.courseName&&<p className="small muted" style={{margin:'7px 0'}}>Course {rescan.courseIndex||0}/{rescan.totalCourses}: {rescan.courseName}</p>}
    {rescan.videoTitle&&<p className="small muted" style={{margin:'7px 0'}}>Video {rescan.videoIndex}/{rescan.totalVideos}: {rescan.videoTitle}</p>}
+   {rescan.detectedDuration>0&&<p className="small muted" style={{margin:'7px 0'}}>Detected duration: {formatDuration(rescan.detectedDuration,true)}</p>}
    {rescan.totalVideos>0&&<div style={{height:8,borderRadius:999,background:'rgba(255,255,255,.08)',overflow:'hidden',margin:'10px 0'}}><div style={{height:'100%',width:(Math.min(100,((rescan.updated+rescan.failed)/rescan.totalVideos)*100))+'%',background:'currentColor',transition:'width .2s ease'}}/></div>}
    <div className="chips"><span className="chip">Saved: {rescan.updated}</span><span className="chip">Failed: {rescan.failed}</span><span className="chip">Skipped: {rescan.skipped}</span></div>
    {rescan.failures?.length>0&&<div className="small muted" style={{marginTop:8}}>Recent issues: {rescan.failures.join(' · ')}</div>}
