@@ -14,6 +14,8 @@ export default function Admin(){
  const [q,setQ]=useState(''),[accessQ,setAccessQ]=useState(''),[msg,setMsg]=useState(''),[selectedAccessUsers,setSelectedAccessUsers]=useState<string[]>([]),[bulkCourseId,setBulkCourseId]=useState(''),[bulkGranting,setBulkGranting]=useState(false),[selectedCourse,setSelectedCourse]=useState(''),[editingCourseId,setEditingCourseId]=useState(''),[editingLessonId,setEditingLessonId]=useState(''),[preview,setPreview]=useState(false),[draggedId,setDraggedId]=useState(''),[announcementTitle,setAnnouncementTitle]=useState(''),[announcementBody,setAnnouncementBody]=useState(''),[sendingAnnouncement,setSendingAnnouncement]=useState(false);
  const [emailSearch,setEmailSearch]=useState(''),[emailRecipients,setEmailRecipients]=useState<any[]>([]),[emailSelected,setEmailSelected]=useState<any[]>([]),[emailSubject,setEmailSubject]=useState(''),[emailBody,setEmailBody]=useState(''),[emailSending,setEmailSending]=useState(false),[emailStatus,setEmailStatus]=useState('');
  const [upload,setUpload]=useState<UploadState|null>(null),[thumbnailFile,setThumbnailFile]=useState<File|null>(null),uploadStarted=useRef(0),uploadXhr=useRef<XMLHttpRequest|null>(null);
+ const [rescan,setRescan]=useState<any>({running:false,courseName:'',courseIndex:0,totalCourses:0,videoTitle:'',videoIndex:0,totalVideos:0,detectedDuration:0,updated:0,failed:0,skipped:0,message:'',failures:[] as string[]});
+ const rescanLock=useRef(false);
  const emptyCourse={title:'',slug:'',description:'',category:'Cybersecurity',level:'Beginner',durationMinutes:0,thumbnailUrl:'',isFree:true,price:0,published:false,certificateEnabled:false,whatsappNumber:''};
  const emptyLesson={title:'',slug:'',durationSeconds:0,videoUrl:'',content:'',published:true,position:1,file:null};
  const [form,setForm]=useState<any>(emptyCourse),[lessonForm,setLessonForm]=useState<any>(emptyLesson);
@@ -41,12 +43,112 @@ export default function Admin(){
  const grantBulkCourseAccess=async()=>{if(!selectedAccessUsers.length||!bulkCourseId||bulkGranting)return;setBulkGranting(true);setMsg('Granting course access…');try{const r=await fetch('/api/admin/enrollments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userIds:selectedAccessUsers,courseId:bulkCourseId})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Could not grant access.');setMsg(`Course access granted to ${Number(j.granted||selectedAccessUsers.length)} account(s).`);setSelectedAccessUsers([]);setBulkCourseId('');await load()}catch(e:any){setMsg(e.message||'Could not grant access.')}finally{setBulkGranting(false)}};
  const revoke=async(userId:string,courseId:string)=>{const r=await fetch('/api/admin/enrollments',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId,courseId})});setMsg(r.ok?'Access revoked.':'Could not revoke access.');load()};
  const deleteUser=async(id:string,name:string)=>{if(!confirm(`Delete ${name||'this account'} permanently? This cannot be undone.`))return;const r=await fetch('/api/admin/users/'+id,{method:'DELETE'});const j=await r.json().catch(()=>({}));setMsg(r.ok?'Account deleted permanently.':j.error||'Could not delete account.');if(r.ok)load()};
+
+ const directVideoUrl=(lesson:any):string|null=>{
+  const values=[lesson.file_url,lesson.video_url].filter((value:any)=>typeof value==='string'&&value.trim());
+  for(const value of values){
+   try{
+    const url=new URL(value,window.location.origin);
+    const path=url.pathname==='/api/file'?(url.searchParams.get('key')||''):url.pathname;
+    const namedPath=String(lesson.file_name||'')+' '+path;
+    if(/\.(mp4|m4v|mov|webm|mkv|avi|mpg|mpeg|3gp|ogv)(?:$|[?#\s])/i.test(namedPath))return value;
+   }catch{}
+  }
+  return null;
+ };
+ const readStoredVideoDuration=(url:string):Promise<number>=>new Promise((resolve,reject)=>{
+  const video=document.createElement('video');video.preload='metadata';video.muted=true;
+  let settled=false;
+  const finish=(error?:Error)=>{
+   if(settled)return;settled=true;window.clearTimeout(timer);
+   video.onloadedmetadata=null;video.onerror=null;video.onabort=null;
+   const seconds=video.duration;
+   video.pause();video.removeAttribute('src');video.load();
+   if(error)reject(error);else{
+    if(!Number.isFinite(seconds)||seconds<=0)reject(new Error('Invalid video duration.'));
+    else resolve(Math.round(seconds));
+   }
+  };
+  const timer=window.setTimeout(()=>finish(new Error('Timed out while reading video metadata.')),60000);
+  video.onloadedmetadata=()=>finish();
+  video.onerror=()=>finish(new Error('Could not read video metadata.'));
+  video.onabort=()=>finish(new Error('Video metadata request was interrupted.'));
+  video.src=url;video.load();
+ });
+ const runDurationRescan=async()=>{
+  if(rescanLock.current)return;
+  rescanLock.current=true;
+  let updated=0,failed=0,skipped=0;
+  const failures:string[]=[];
+  const queue:any[]=[];
+  setRescan({running:true,courseName:'Preparing scan…',courseIndex:0,totalCourses:courses.length,videoTitle:'',videoIndex:0,totalVideos:0,detectedDuration:0,updated:0,failed:0,skipped:0,message:'Loading course lists one at a time…',failures:[]});
+  try{
+   const response=await fetch('/api/admin/lessons?allForDurationRescan=1',{cache:'no-store'});
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error||'Could not load course lessons.');
+   const lessonsByCourse=new Map<string,any[]>();
+   for(const lesson of data.lessons||[]){
+    const list=lessonsByCourse.get(String(lesson.course_id))||[];
+    list.push(lesson);lessonsByCourse.set(String(lesson.course_id),list);
+   }
+   for(let ci=0;ci<courses.length;ci++){
+    const course=courses[ci];
+    setRescan((old:any)=>({...old,courseName:course.title,courseIndex:ci+1,message:'Preparing videos for this course…'}));
+    for(const lesson of lessonsByCourse.get(String(course.id))||[]){
+     const url=directVideoUrl(lesson);
+     if(url)queue.push({course,lesson,url});else skipped++;
+    }
+    setRescan((old:any)=>({...old,updated,failed,skipped,message:'Preparing the next course…'}));
+   }
+   setRescan((old:any)=>({...old,totalVideos:queue.length,skipped,failed,failures:failures.slice(-5),message:queue.length?'Starting sequential video checks…':'No direct video files were found to scan.'}));
+   for(let i=0;i<queue.length;i++){
+    const item=queue[i];
+    setRescan((old:any)=>({...old,courseName:item.course.title,courseIndex:courses.findIndex((c:any)=>c.id===item.course.id)+1,videoTitle:item.lesson.title,videoIndex:i+1,detectedDuration:0,message:'Reading video metadata…'}));
+    try{
+     const seconds=await readStoredVideoDuration(item.url);
+     setRescan((old:any)=>({...old,detectedDuration:seconds,message:'Detected '+formatDuration(seconds,true)+'. Saving duration…'}));
+     const response=await fetch('/api/admin/lessons',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'update_duration',lessonId:item.lesson.id,durationSeconds:seconds})});
+     const data=await response.json();
+     if(!response.ok)throw new Error(data.error||'Could not save duration.');
+     setLessons((current:any[])=>current.map(lesson=>lesson.id===item.lesson.id?{...lesson,duration_seconds:seconds,duration_minutes:Math.round(seconds/60)}:lesson));
+     updated++;
+    }catch(error:any){
+     failed++;failures.push(item.course.title+' / '+item.lesson.title+': '+(error.message||'Scan failed.'));
+    }
+    setRescan((old:any)=>({...old,updated,failed,skipped,failures:failures.slice(-5),message:'Saved result. Moving to the next video…'}));
+    if(i<queue.length-1)await new Promise(resolve=>window.setTimeout(resolve,350));
+   }
+   setRescan((old:any)=>({...old,running:false,updated,failed,skipped,failures:failures.slice(-5),message:'Scan finished. Successful durations were saved individually.'}));
+   rescanLock.current=false;
+   await load();
+   if(selectedCourse)await loadLessons(selectedCourse);
+  }catch(error:any){
+   rescanLock.current=false;
+   setRescan((old:any)=>({...old,running:false,updated,failed,skipped,failures:failures.slice(-5),message:error.message||'The scan stopped unexpectedly. Saved durations remain saved.'}));
+  }
+ };
+
  const current=courses.find(c=>c.id===selectedCourse)||null;
  if(me===null)return <main><div className="shell"><div className="section"><p className="muted">Checking administrator session…</p></div></div></main>;
  if(me.role!=='admin')return <main><div className="shell"><div className="section"><div className="error">Administrator access required.</div><Link className="btn" href="/">Back</Link></div></div></main>;
  return <main><div className="shell"><nav className="nav"><Link className="brand" href="/">PROVENRA</Link><div className="navlinks"><Link href="/courses">Academy</Link><Link href="/">Portfolio</Link></div><button className="btn" onClick={async()=>{await fetch('/api/auth/logout',{method:'POST'});location.href='/'}}>Sign out</button></nav>
  <section className="dash"><div className="eyebrow">Creator Console</div><div className="adminTitle"><div><h1>Build the academy.</h1><p className="muted">Playlists, lessons, media and publishing — all from one place.</p></div><div className="actions"><Link className="btn" href="/prv-7k9x4m2q/paths">Paths dashboard →</Link>
-<Link className="btn" href="/prv-7k9x4m2q/certificates">Certificate verification →</Link><Link className="btn" href="/prv-7k9x4m2q/transactions">Transactions →</Link><Link className="btn" href="/prv-7k9x4m2q/instructors">Instructors →</Link><Link className="btn" href="/prv-7k9x4m2q/departments">Departments →</Link><Link className="btn" href="/prv-7k9x4m2q/active-students">Active Students →</Link><Link className="btn" href="/prv-7k9x4m2q/coupons">Discount coupons →</Link><Link className="btn" href="/prv-7k9x4m2q/quizzes">Quiz Management →</Link><Link className="btn" href="/prv-7k9x4m2q/community">Community moderation →</Link><Link className="btn" href="/community">Open community ↗</Link><Link className="btn" href="/courses">View academy ↗</Link></div></div>{msg&&<div className="success">{msg}</div>}
+<Link className="btn" href="/prv-7k9x4m2q/certificates">Certificate verification →</Link><Link className="btn" href="/prv-7k9x4m2q/transactions">Transactions →</Link><Link className="btn" href="/prv-7k9x4m2q/instructors">Instructors →</Link><Link className="btn" href="/prv-7k9x4m2q/departments">Departments →</Link><Link className="btn" href="/prv-7k9x4m2q/active-students">Active Students →</Link><Link className="btn" href="/prv-7k9x4m2q/coupons">Discount coupons →</Link><Link className="btn" href="/prv-7k9x4m2q/quizzes">Quiz Management →</Link><Link className="btn" href="/prv-7k9x4m2q/community">Community moderation →</Link><Link className="btn" href="/community">Open community ↗</Link><Link className="btn" href="/courses">View academy ↗</Link></div>
+</div>
+ <div className="card">
+  <div className="cardHead"><div><div className="eyebrow">Video maintenance</div><h3>Detect old video durations</h3></div><span className="statusPill">{rescan.running?'SCANNING':'READY'}</span></div>
+  <p className="small muted">Checks courses and videos one by one. Each successful result is saved immediately, and the course total is recalculated. Videos that are not direct video files or cannot be read are skipped or reported without changing their files.</p>
+  <div className="actions"><button className="btn primary" onClick={runDurationRescan} disabled={rescan.running||courses.length===0}>{rescan.running?'Scanning…':'Scan all course videos'}</button></div>
+  {(rescan.running||rescan.message)&&<div style={{marginTop:14}} role="status" aria-live="polite">
+   <b>{rescan.message}</b>
+   {rescan.courseName&&<p className="small muted" style={{margin:'7px 0'}}>Course {rescan.courseIndex||0}/{rescan.totalCourses}: {rescan.courseName}</p>}
+   {rescan.videoTitle&&<p className="small muted" style={{margin:'7px 0'}}>Video {rescan.videoIndex}/{rescan.totalVideos}: {rescan.videoTitle}</p>}
+   {rescan.detectedDuration>0&&<p className="small muted" style={{margin:'7px 0'}}>Detected duration: {formatDuration(rescan.detectedDuration,true)}</p>}
+   {rescan.totalVideos>0&&<div style={{height:8,borderRadius:999,background:'rgba(255,255,255,.08)',overflow:'hidden',margin:'10px 0'}}><div style={{height:'100%',width:(Math.min(100,((rescan.updated+rescan.failed)/rescan.totalVideos)*100))+'%',background:'currentColor',transition:'width .2s ease'}}/></div>}
+   <div className="chips"><span className="chip">Saved: {rescan.updated}</span><span className="chip">Failed: {rescan.failed}</span><span className="chip">Skipped: {rescan.skipped}</span></div>
+   {rescan.failures?.length>0&&<div className="small muted" style={{marginTop:8}}>Recent issues: {rescan.failures.join(' · ')}</div>}
+  </div>}
+ </div>{msg&&<div className="success">{msg}</div>}
  <div className="adminGrid"><aside className="card courseList"><div className="courseListHead"><h3>Your playlists</h3><span>{courses.length}</span></div>{courses.length===0?<p className="muted small">No playlists yet.</p>:courses.map(c=><div className={'courseListItem '+(selectedCourse===c.id?'active':'')} key={c.id}><button onClick={()=>loadLessons(c.id)}><span><b>{c.title}</b><small>{c.published?'Published':'Draft'} · {c.is_free?'Free':`${c.price} EGP`}</small></span><i>→</i></button><div className="courseListActions"><button onClick={()=>editCourse(c)}>Edit</button><button onClick={()=>deleteCourse(c.id)}>Delete</button></div></div>)}{selectedCourse&&<div className="courseRoster"><div className="courseListHead"><h3>Course overview</h3><span>{selectedCourseStudentCount} students</span></div><p className="small muted">{current?.title||'Selected course'} · {lessons.length} videos</p>{lessons.length===0?<p className="small muted">No videos uploaded yet.</p>:<div className="courseRosterVideos">{lessons.map((lesson:any)=><div className="courseRosterVideo" key={lesson.id}><b>{lesson.title}</b><small>{(Number(lesson.duration_seconds)||Number(lesson.duration_minutes||0)*60)>0?formatDuration(Number(lesson.duration_seconds)||Number(lesson.duration_minutes||0)*60,true):'Duration not set'} · {lesson.published?'Published':'Draft'}</small></div>)}</div>}</div>}<button className="btn primary full" onClick={()=>{setForm(emptyCourse);setThumbnailFile(null);setEditingCourseId('');setSelectedCourse('');setLessons([]);setSelectedCourseStudentCount(0)}}>+ New playlist</button></aside>
  <div className="adminMain">
  <div className="card"><div className="cardHead"><div><div className="eyebrow">{editingCourseId?'Edit playlist':'New playlist'}</div><h3>{editingCourseId?form.title||'Edit playlist':'Create playlist'}</h3></div>{editingCourseId&&<button className="btn" onClick={()=>{setEditingCourseId('');setForm(emptyCourse)}}>Cancel</button>}</div><div className="grid"><div>{[['title','Title'],['slug','URL slug'],['category','Category'],['level','Level']].map(([k,l])=><div className="field" key={k}><label>{l}</label><input value={form[k]||''} onChange={e=>setForm({...form,[k]:e.target.value})}/></div>)}<div className="field"><label>Total course duration · calculated automatically</label><div className="statusPill">{durationLabel(lessons.reduce((sum:number,lesson:any)=>sum+Math.max(0,Number(lesson.duration_seconds)||Number(lesson.duration_minutes||0)*60),0))}</div><span className="small muted">Automatically summed from the durations of all lessons in this playlist. Add, edit or delete a lesson to update it.</span></div></div><div><div className="field"><label>Description</label><textarea value={form.description||''} onChange={e=>setForm({...form,description:e.target.value})}/></div><div className="field"><label>Course thumbnail</label><input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" onChange={e=>setThumbnailFile(e.target.files?.[0]||null)}/>{form.thumbnailUrl&&<div role="img" aria-label="Current course thumbnail" style={{display:'block',width:'100%',maxWidth:420,aspectRatio:'16/9',backgroundImage:`url(${form.thumbnailUrl})`,backgroundSize:'cover',backgroundPosition:'center',borderRadius:12,marginTop:10}}/>}<span className="small muted">Upload a 16:9 JPG/PNG/WebP thumbnail. It will be shown on the course card and course page.</span></div><div className="field"><label>Access model</label><select value={form.isFree?'free':'paid'} onChange={e=>setForm({...form,isFree:e.target.value==='free'})}><option value="free">Free</option><option value="paid">Paid · price only for display now</option></select></div>{!form.isFree&&<div className="field"><label>Price · EGP</label><input type="number" min="1" step="0.01" value={form.price||''} onChange={e=>setForm({...form,price:Number(e.target.value)})}/><span className="small muted">Students pay through InstaPay. Configure the receiving account in the Transactions dashboard.</span></div>}<div className="field"><label>Legacy WhatsApp number (not used for checkout)</label><input inputMode="numeric" value={form.whatsappNumber||''} onChange={e=>setForm({...form,whatsappNumber:e.target.value.replace(/\D/g,'').slice(0,15)})} placeholder="201515227612"/><span className="small muted">Kept for legacy records only. Paid course checkout now uses the InstaPay details configured in the Transactions dashboard.</span></div><div className="field"><label>Publishing</label><select value={form.published?'published':'draft'} onChange={e=>setForm({...form,published:e.target.value==='published'})}><option value="draft">Draft</option><option value="published">Published</option></select></div><div className="field"><label>Certificate</label><select value={form.certificateEnabled?'enabled':'disabled'} onChange={e=>setForm({...form,certificateEnabled:e.target.value==='enabled'})}><option value="disabled">Disabled — certificate hidden</option><option value="enabled">Enabled — allow certificates after 100%</option></select><span className="small muted">Certificate appears only when this is enabled and the course is Published.</span></div></div></div><div className="actions"><button className="btn primary" onClick={saveCourse}>{editingCourseId?'Save changes':'Create playlist'}</button>{editingCourseId&&<button className="btn" onClick={()=>setPreview(true)}>Preview</button>}</div></div>
