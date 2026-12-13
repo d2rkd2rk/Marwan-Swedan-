@@ -103,7 +103,7 @@ export default function Admin(){
    setRescan((old:any)=>({...old,totalVideos:queue.length,skipped,failed,failures:failures.slice(-5),message:queue.length?'Starting sequential video checks…':'No direct video files were found to scan.'}));
    for(let i=0;i<queue.length;i++){
     const item=queue[i];
-    setRescan((old:any)=>({...old,courseName:item.course.title,courseIndex:courses.findIndex((c:any)=>c.id===item.course.id)+1,videoTitle:item.lesson.title,videoIndex:i+1,message:'Reading video metadata…'}));
+    setRescan((old:any)=>({...old,courseName:item.course.title,courseIndex:courses.findIndex((c:any)=>c.id===item.course.id)+1,videoTitle:item.lesson.title,videoIndex:i+1,detectedDuration:0,message:'Reading video metadata…'}));
     try{
      const seconds=await readStoredVideoDuration(item.url);
      setRescan((old:any)=>({...old,detectedDuration:seconds,message:'Detected '+formatDuration(seconds,true)+'. Saving duration…'}));
