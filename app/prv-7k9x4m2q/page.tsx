@@ -61,9 +61,9 @@ export default function Admin(){
   const finish=(error?:Error)=>{
    if(settled)return;settled=true;window.clearTimeout(timer);
    video.onloadedmetadata=null;video.onerror=null;video.onabort=null;
+   const seconds=video.duration;
    video.pause();video.removeAttribute('src');video.load();
    if(error)reject(error);else{
-    const seconds=video.duration;
     if(!Number.isFinite(seconds)||seconds<=0)reject(new Error('Invalid video duration.'));
     else resolve(Math.round(seconds));
    }
@@ -81,21 +81,22 @@ export default function Admin(){
   const queue:any[]=[];
   setRescan({running:true,courseName:'Preparing scan…',courseIndex:0,totalCourses:courses.length,videoTitle:'',videoIndex:0,totalVideos:0,updated:0,failed:0,skipped:0,message:'Loading course lists one at a time…',failures:[]});
   try{
+   const response=await fetch('/api/admin/lessons?allForDurationRescan=1',{cache:'no-store'});
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error||'Could not load course lessons.');
+   const lessonsByCourse=new Map<string,any[]>();
+   for(const lesson of data.lessons||[]){
+    const list=lessonsByCourse.get(String(lesson.course_id))||[];
+    list.push(lesson);lessonsByCourse.set(String(lesson.course_id),list);
+   }
    for(let ci=0;ci<courses.length;ci++){
     const course=courses[ci];
-    setRescan((old:any)=>({...old,courseName:course.title,courseIndex:ci+1,message:'Loading lessons for this course…'}));
-    try{
-     const response=await fetch('/api/admin/lessons?courseId='+encodeURIComponent(course.id),{cache:'no-store'});
-     const data=await response.json();
-     if(!response.ok)throw new Error(data.error||'Could not load lessons.');
-     for(const lesson of data.lessons||[]){
-      const url=directVideoUrl(lesson);
-      if(url)queue.push({course,lesson,url});else skipped++;
-     }
-    }catch(error:any){
-     failed++;failures.push((course.title||'Course')+': '+(error.message||'Could not load course.'));
+    setRescan((old:any)=>({...old,courseName:course.title,courseIndex:ci+1,message:'Preparing videos for this course…'}));
+    for(const lesson of lessonsByCourse.get(String(course.id))||[]){
+     const url=directVideoUrl(lesson);
+     if(url)queue.push({course,lesson,url});else skipped++;
     }
-    setRescan((old:any)=>({...old,updated,failed,skipped,failures:failures.slice(-5),message:'Preparing the next course…'}));
+    setRescan((old:any)=>({...old,updated,failed,skipped,message:'Preparing the next course…'}));
    }
    setRescan((old:any)=>({...old,totalVideos:queue.length,skipped,failed,failures:failures.slice(-5),message:queue.length?'Starting sequential video checks…':'No direct video files were found to scan.'}));
    for(let i=0;i<queue.length;i++){
