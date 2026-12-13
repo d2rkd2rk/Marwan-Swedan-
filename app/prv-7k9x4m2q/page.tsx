@@ -15,6 +15,7 @@ export default function Admin(){
  const [emailSearch,setEmailSearch]=useState(''),[emailRecipients,setEmailRecipients]=useState<any[]>([]),[emailSelected,setEmailSelected]=useState<any[]>([]),[emailSubject,setEmailSubject]=useState(''),[emailBody,setEmailBody]=useState(''),[emailSending,setEmailSending]=useState(false),[emailStatus,setEmailStatus]=useState('');
  const [upload,setUpload]=useState<UploadState|null>(null),[thumbnailFile,setThumbnailFile]=useState<File|null>(null),uploadStarted=useRef(0),uploadXhr=useRef<XMLHttpRequest|null>(null);
  const [rescan,setRescan]=useState<any>({running:false,courseName:'',courseIndex:0,totalCourses:0,videoTitle:'',videoIndex:0,totalVideos:0,updated:0,failed:0,skipped:0,message:'',failures:[] as string[]});
+ const rescanLock=useRef(false);
  const emptyCourse={title:'',slug:'',description:'',category:'Cybersecurity',level:'Beginner',durationMinutes:0,thumbnailUrl:'',isFree:true,price:0,published:false,certificateEnabled:false,whatsappNumber:''};
  const emptyLesson={title:'',slug:'',durationSeconds:0,videoUrl:'',content:'',published:true,position:1,file:null};
  const [form,setForm]=useState<any>(emptyCourse),[lessonForm,setLessonForm]=useState<any>(emptyLesson);
@@ -68,14 +69,15 @@ export default function Admin(){
     else resolve(Math.round(seconds));
    }
   };
-  const timer=window.setTimeout(()=>finish(new Error('Timed out while reading video metadata.')),45000);
+  const timer=window.setTimeout(()=>finish(new Error('Timed out while reading video metadata.')),60000);
   video.onloadedmetadata=()=>finish();
   video.onerror=()=>finish(new Error('Could not read video metadata.'));
   video.onabort=()=>finish(new Error('Video metadata request was interrupted.'));
   video.src=url;video.load();
  });
  const runDurationRescan=async()=>{
-  if(rescan.running)return;
+  if(rescanLock.current)return;
+  rescanLock.current=true;
   let updated=0,failed=0,skipped=0;
   const failures:string[]=[];
   const queue:any[]=[];
@@ -115,9 +117,11 @@ export default function Admin(){
     if(i<queue.length-1)await new Promise(resolve=>window.setTimeout(resolve,350));
    }
    setRescan((old:any)=>({...old,running:false,updated,failed,skipped,failures:failures.slice(-5),message:'Scan finished. Successful durations were saved individually.'}));
+   rescanLock.current=false;
    await load();
    if(selectedCourse)await loadLessons(selectedCourse);
   }catch(error:any){
+   rescanLock.current=false;
    setRescan((old:any)=>({...old,running:false,updated,failed,skipped,failures:failures.slice(-5),message:error.message||'The scan stopped unexpectedly. Saved durations remain saved.'}));
   }
  };
