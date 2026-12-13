@@ -19,6 +19,10 @@ create table if not exists lessons(id uuid primary key default gen_random_uuid()
 alter table lessons add column if not exists file_url text;
 alter table lessons add column if not exists file_name text;
 alter table lessons add column if not exists is_public_preview boolean not null default false;
+alter table lessons add column if not exists duration_scan_status text not null default '';
+alter table lessons add column if not exists duration_scan_url text;
+alter table lessons add column if not exists duration_scan_message text;
+alter table lessons add column if not exists duration_scanned_at timestamptz;
 create table if not exists enrollments(id uuid primary key default gen_random_uuid(),user_id uuid not null references users(id) on delete cascade,course_id uuid not null references courses(id) on delete cascade,granted_by uuid references users(id),created_at timestamptz not null default now(),revoked_at timestamptz,unique(user_id,course_id));
 create table if not exists lesson_progress(id uuid primary key default gen_random_uuid(),user_id uuid not null references users(id) on delete cascade,lesson_id uuid not null references lessons(id) on delete cascade,completed boolean not null default false,updated_at timestamptz not null default now(),unique(user_id,lesson_id));
 create table if not exists audit_logs(id uuid primary key default gen_random_uuid(),user_id uuid references users(id) on delete set null,action text not null,ip text,metadata jsonb not null default '{}'::jsonb,created_at timestamptz not null default now());
