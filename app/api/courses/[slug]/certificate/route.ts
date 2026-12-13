@@ -17,10 +17,11 @@ async function ensureCertificateTable(){
   await db`create index if not exists course_certificates_user_idx on course_certificates(user_id,issued_at desc)`;
 }
 
-async function getEligible(userId:string,slug:string){
+async function getEligible(userId:string,slug:string,isAdmin=false){
   const rows=await db`select id,title,slug,is_free from courses where slug=${slug} and published=true and certificate_enabled=true limit 1`;
   if(!rows.length)return null;
   const course=rows[0] as any;
+  if(isAdmin)return {course,eligible:true};
   const lessons=await db`select l.id,l.duration_minutes,coalesce(lp.completed,false) as completed,coalesce(lp.progress_seconds,0) as progress_seconds
     from lessons l
     left join lesson_progress lp on lp.lesson_id=l.id and lp.user_id=${userId}
@@ -38,7 +39,7 @@ export async function GET(_:Request,{params}:{params:Promise<{slug:string}>}){
     await ensureCertificateTable();
     await ensureReviewsTable();
     const {slug}=await params;
-    const result=await getEligible(user.id,slug);
+    const result=await getEligible(user.id,slug,user.role==='admin');
     if(!result)return NextResponse.json({error:'Course not found.'},{status:404});
     if(user.role!=='admin'){
       await ensurePathTables();
@@ -49,7 +50,7 @@ export async function GET(_:Request,{params}:{params:Promise<{slug:string}>}){
     if(!result.eligible)return NextResponse.json({eligible:false},{status:200});
     const reviewRows=await db`select review from course_reviews where user_id=${user.id} and course_id=${result.course.id} limit 1`;
     const submittedReview=String(reviewRows[0]?.review||'').trim();
-    if(submittedReview.length<5)return NextResponse.json({eligible:true,needsReview:true},{status:200});
+    if(user.role!=='admin'&&submittedReview.length<5)return NextResponse.json({eligible:true,needsReview:true},{status:200});
     const existing=await db`select certificate_id,issued_at from course_certificates where user_id=${user.id} and course_id=${result.course.id} limit 1`;
     if(existing.length)return NextResponse.json({eligible:true,certificateId:existing[0].certificate_id,issuedAt:existing[0].issued_at});
     const certificateId=`MS-${new Date().toISOString().slice(0,10).replace(/-/g,'')}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
