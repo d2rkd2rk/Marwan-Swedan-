@@ -1,13 +1,11 @@
 .certificate{position:relative;isolation:isolate;width:100%;aspect-ratio:16/9;overflow:hidden;background:#030b18;color:#f4f1e9;box-shadow:0 22px 65px rgba(0,0,0,.35);print-color-adjust:exact;-webkit-print-color-adjust:exact}
 .artwork{object-fit:fill;z-index:-1}
-/* The new artwork is a clean 16:9 template. Keep live student/course text in its empty center fields. */
-.nameplate{position:absolute;z-index:0;left:18%;right:18%;top:42%;height:12%;pointer-events:none;background:linear-gradient(90deg,rgba(2,10,20,0) 0%,rgba(2,10,20,.94) 5%,rgba(2,10,20,.94) 95%,rgba(2,10,20,0) 100%);box-shadow:inset 0 8px 16px rgba(1,8,17,.16),inset 0 -8px 16px rgba(1,8,17,.16)}
-.recipient{position:absolute;z-index:1;left:14%;right:14%;top:42%;height:12%;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;color:#e8c36d;font-family:'Great Vibes',cursive;font-size:clamp(35px,5.1vw,74px);line-height:1;text-shadow:0 2px 12px rgba(221,174,81,.24);white-space:nowrap}
-.completion{position:absolute;z-index:2;left:13%;right:13%;top:58%;min-height:12%;display:block;padding:8px 10px;text-align:center;background:rgba(3,11,24,.88);color:#f0f1f5;font-size:clamp(12px,1.45vw,19px);line-height:1.45}
+/* Keep the recipient and completion line directly on the clean certificate artwork. */
+.recipient{position:absolute;z-index:1;left:14%;right:14%;top:44.5%;height:12%;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;color:#e8c36d;font-family:'Great Vibes',cursive;font-size:clamp(35px,5.1vw,74px);line-height:1;text-shadow:0 2px 12px rgba(221,174,81,.24);white-space:nowrap}
+.completion{position:absolute;z-index:2;left:13%;right:13%;top:58%;min-height:12%;display:block;padding:8px 10px;text-align:center;background:transparent;border:0;box-shadow:none;color:#f0f1f5;font-size:clamp(12px,1.45vw,19px);line-height:1.45}
 .completion span{font-size:inherit;line-height:inherit}
 .completion strong{display:inline;color:#efc66f;font-size:clamp(13px,1.75vw,24px);line-height:1.35;font-weight:700;overflow-wrap:anywhere}
-.date{position:absolute;z-index:2;left:21%;bottom:14.5%;width:20%;text-align:center;color:#f0d28a;font-size:clamp(7px,.85vw,12px);letter-spacing:.04em;text-shadow:0 1px 5px #000}
-@media(max-width:650px){.recipient{font-size:clamp(21px,5.4vw,38px)}.completion{left:9%;right:9%;top:58%;padding:3px 4px;font-size:clamp(7px,1.55vw,10px);line-height:1.3}.completion strong{font-size:clamp(8px,1.9vw,13px)}.date{font-size:clamp(5px,1vw,7px)}}
+@media(max-width:650px){.recipient{top:44.5%;font-size:clamp(21px,5.4vw,38px)}.completion{left:9%;right:9%;top:58%;padding:3px 4px;font-size:clamp(7px,1.55vw,10px);line-height:1.3}.completion strong{font-size:clamp(8px,1.9vw,13px)}}
 @media print{@page{size:16in 9in;margin:0}.certificate{width:16in;height:9in;aspect-ratio:auto;box-shadow:none;break-inside:avoid}.artwork{object-fit:fill}}
 .verificationQr{position:absolute;z-index:3;right:5.2%;bottom:7%;width:clamp(42px,6.5vw,78px);display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px;background:#fff;border:1px solid #d7b66f;border-radius:3px;text-decoration:none}.verificationQr img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain}.verificationQr span{font:700 clamp(5px,.6vw,8px)/1 Arial,sans-serif;letter-spacing:.12em;color:#111}
 @media(max-width:650px){.verificationQr{right:3%;bottom:5%;width:clamp(32px,8vw,48px);padding:2px}}
