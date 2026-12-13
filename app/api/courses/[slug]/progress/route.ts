@@ -107,7 +107,7 @@ export async function PUT(request:Request,{params}:{params:Promise<{slug:string}
       return NextResponse.json({progress:progressRows[0],watchProgress:{watchedSeconds:Math.floor(watchedSeconds),durationSeconds:Number((watchRows[0] as any)?.duration_seconds||duration),percent:Math.min(100,Math.floor(watchedSeconds/Math.max(1,duration)*100)),addedSeconds:Math.floor(added)}});
     }
     const isVideo=Boolean((lesson[0] as any).video_url)||/\.(mp4|webm|ogg|mov|m4v)(?:[?#]|$)/i.test(String((lesson[0] as any).file_url||''))||/\.(mp4|webm|ogg|mov|m4v)$/i.test(String((lesson[0] as any).file_name||''));
-    if(body.completed&&isVideo){
+    if(body.completed&&isVideo&&user.role!=='admin'){
       const watch=await db`select watch_ranges,duration_seconds from lesson_watch_state where user_id=${user.id} and lesson_id=${lessonId} limit 1`;
       const ranges=parseWatchRanges((watch[0] as any)?.watch_ranges);
       const duration=Number((watch[0] as any)?.duration_seconds||0);
