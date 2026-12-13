@@ -11,10 +11,10 @@ type Props = {
 };
 
 function formatRecipientName(value:string){
-  return value.replace(/(^|[\\s-])([a-z])/g,(_match,separator,letter)=>separator+letter.toUpperCase());
+  return value.replace(/(^|[\s-])([a-z])/g,(_match,separator,letter)=>separator+letter.toUpperCase());
 }
 
-export default function ProvenraCertificate({name,title,date,kind,certificateId,verifyUrl}:Props) {
+export default function ProvenraCertificate({name,title,kind,certificateId,verifyUrl}:Props) {
   return (
     <article className={styles.certificate}>
       <Image
