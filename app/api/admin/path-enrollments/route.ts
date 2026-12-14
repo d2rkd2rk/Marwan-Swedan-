@@ -36,10 +36,13 @@ export async function POST(request:Request){
 export async function DELETE(request:Request){
  try{
   const admin=await requireAdmin(); await ensurePathTables();
-  const b=await request.json(); const userId=String(b.userId||''),pathId=String(b.pathId||'');
-  if(!userId||!pathId)return NextResponse.json({error:'userId and pathId are required.'},{status:400});
-  await db`update path_enrollments set revoked_at=now() where user_id=${userId} and path_id=${pathId}`;
-  await audit(admin.id,'revoke_path_access',request,{userId,pathId});
-  return NextResponse.json({ok:true});
+  const b=await request.json(); const pathId=String(b.pathId||'');
+  const rawIds=Array.isArray(b.userIds)?b.userIds:[b.userId];
+  const userIds:string[]=Array.from(new Set<string>((rawIds as unknown[]).filter((id):id is string=>typeof id==='string'&&id.trim().length>0).map(id=>id.trim())));
+  if(!pathId||!userIds.length)return NextResponse.json({error:'At least one account and a path are required.'},{status:400});
+  if(userIds.length>500)return NextResponse.json({error:'Select no more than 500 accounts at once.'},{status:400});
+  const rows=await db`update path_enrollments set revoked_at=now() where path_id=${pathId} and user_id=any(${userIds}::uuid[]) and revoked_at is null returning user_id`;
+  await audit(admin.id,'revoke_path_access',request,{pathId,userIds,revoked:Number(rows.length)});
+  return NextResponse.json({ok:true,revoked:rows.length});
  }catch(e:any){return NextResponse.json({error:e.message==='FORBIDDEN'?'Forbidden':'Could not revoke path access'},{status:e.message==='FORBIDDEN'?403:400})}
 }
