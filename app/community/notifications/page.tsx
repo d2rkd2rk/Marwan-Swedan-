@@ -1,0 +1,14 @@
+'use client';
+import {useEffect,useState} from 'react';
+import Link from 'next/link';
+import SiteNav from '@/app/components/SiteNav';
+type Notification={id:string;type:string;post_id:string;comment_id?:string|null;created_at:string;read_at?:string|null;actor:{id:string;name:string;username:string;avatar_url?:string|null};comment_body?:string|null;post_body?:string|null};
+const labels:Record<string,string>={like:'liked your post',comment:'commented on your post',reply:'replied to your comment',mention:'mentioned you'};
+export default function CommunityNotificationsPage(){
+ const [items,setItems]=useState<Notification[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('');
+ const load=async()=>{try{const r=await fetch('/api/community/notifications',{cache:'no-store'});const j=await r.json();if(!r.ok)throw new Error(j.error||'Could not load notifications.');setItems(j.notifications||[])}catch(e:any){setError(e.message||'Could not load notifications.')}finally{setLoading(false)}};
+ useEffect(()=>{load()},[]);
+ const markRead=async(id?:string)=>{await fetch('/api/community/notifications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(id?{id}:{})});setItems(v=>v.map(n=>!id||n.id===id?{...n,read_at:n.read_at||new Date().toISOString()}:n))};
+ return <main className="communityPage"><div className="shell"><SiteNav/><section className="dash" style={{maxWidth:780,margin:'0 auto'}}><Link href="/community" className="communityBack">← Back to Community</Link><div className="communityHeading"><div><div className="eyebrow">PROVENRA NETWORK</div><h1>Notifications.</h1><p className="muted">See who interacted with your posts and comments.</p></div><button className="btn" onClick={()=>markRead()} disabled={!items.some(n=>!n.read_at)}>Mark all read</button></div>
+ {error&&<div className="error">{error}</div>}{loading?<p className="muted">Loading notifications…</p>:items.length===0?<div className="card" style={{textAlign:'center',padding:38}}><h3>You're all caught up.</h3><p className="muted">Likes, comments, replies and mentions will appear here.</p></div>:<div className="communityNotificationList">{items.map(n=><Link href={'/community#post-'+n.post_id} key={n.id} onClick={()=>{if(!n.read_at)markRead(n.id)}} className={'communityNotificationItem '+(!n.read_at?'unread':'')}><span className="communityAvatar">{n.actor.avatar_url?<img src={n.actor.avatar_url} alt=""/>:(n.actor.name||'P').slice(0,1).toUpperCase()}</span><span className="communityNotificationCopy"><b>{n.actor.name}</b> <span>{labels[n.type]||'interacted with you'}</span><small>@{n.actor.username} · {new Date(n.created_at).toLocaleString()}</small>{(n.comment_body||n.post_body)&&<em>{n.comment_body||n.post_body}</em>}</span>{!n.read_at&&<i/>}</Link>)}</div>}</section></div></main>
+}
