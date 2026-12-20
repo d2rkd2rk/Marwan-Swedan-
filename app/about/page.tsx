@@ -87,7 +87,7 @@ const person={
  knowsAbout:[
   'Cybersecurity','Information Security','Security Operations Center (SOC)','Security Information and Event Management (SIEM)',
   'Incident Response','Threat Hunting','Digital Forensics','Memory Forensics','Digital Evidence','Open-Source Intelligence (OSINT)',
-  'Network Security','PCAP Analysis','Python','C++','JavaScript','SQL','Cybersecurity Education'
+  'Network Security','PCAP Analysis','Python','C++','Rust','JavaScript','SQL','Cybersecurity Education'
  ],
  hasCredential:[...credentials,...linkedinCredentials.map(item=>item.name)].map(name=>({
   '@type':'EducationalOccupationalCredential',
@@ -197,7 +197,7 @@ export default function AboutPage(){
     <div className="certRow">
      <div className="cert">SOC Operations · SIEM · Incident Response · Threat Hunting</div>
      <div className="cert">Digital Forensics · Memory Analysis · PCAP Triage</div>
-     <div className="cert">Python · C++ · JavaScript · SQL · REST APIs</div>
+     <div className="cert">Python · C++ · Rust · JavaScript · SQL · REST APIs</div>
      <div className="cert">Wireshark · Volatility · Autopsy · FTK Imager · Wazuh</div>
      <div className="cert">Network Security · OSINT · Defensive Security</div>
     </div>
