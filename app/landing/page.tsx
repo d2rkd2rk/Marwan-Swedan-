@@ -67,7 +67,7 @@ const structuredData={
 const roles=[['Jul 2026 — Present','Security Operations Center Analyst','Alignerr'],['Jul 2026 — Present','Information Security Intern','Commercial International Bank (CIB Egypt)'],['Jul 2026 — Present','Member','International Association of Engineers (IAENG)'],['Jun 2026 — Present','Network Engineer (Contract)','Internet Society'],['Feb 2026 — Present','CTF Player & Digital Forensics Analyst','Information Technology Institute'],['Apr 2026 — Present','Founder & Chairman','Sudo Academy'],['Apr 2026 — May 2026','Cyber Security Instructor','Pharos University in Alexandria (PUA)'],['Mar 2026 — May 2026','Back-End Developer & HR Specialist','IEEE PUA Student Branch']];
 const featuredCerts=['LetsDefend — SOC Member','Netriders — System Operator Certification (SOC)','Netriders — Digital Forensics Fundamentals','Basel Institute on Governance — Open-Source Intelligence (OSINT)','ITI — Global Cyber Championship CTF','IBM — Incident Response & Digital Forensics','MaharaTech — Incident Handling & Response','MaharaTech — Digital Forensics and Investigations','Cisco — Network Basics Certificate','Cisco — Introduction to Cybersecurity'];
 const totalCerts=33;
-const focus=[['01','Cybersecurity','SOC · Incident Response · Threat Hunting'],['02','Digital Forensics','Memory · PCAP · Investigation'],['03','Engineering','Python · C++ · JavaScript · SQL'],['04','Building','Academy · Teaching · Real Projects']];
+const focus=[['01','Cybersecurity','SOC · Incident Response · Threat Hunting'],['02','Digital Forensics','Memory · PCAP · Investigation'],['03','Engineering','Python · C++ · Rust · JavaScript · SQL'],['04','Building','Academy · Teaching · Real Projects']];
 
 export default async function Landing(){
  const user=await session();
