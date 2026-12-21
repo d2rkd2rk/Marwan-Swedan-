@@ -38,6 +38,32 @@ export default function PWAInstallPrompt(){
  const [loggedIn,setLoggedIn]=useState(false);
  const [mode,setMode]=useState<PromptMode>('install');
 
+
+ useEffect(()=>{
+  const handler=(event:Event)=>{
+   event.preventDefault();
+   setInstallEvent(event as BeforeInstallPromptEvent);
+  };
+  const installedHandler=()=>{
+   localStorage.setItem(INSTALL_KEY,'1');
+   setShow(false);
+   setInstallEvent(null);
+  };
+  window.addEventListener('beforeinstallprompt',handler);
+  window.addEventListener('appinstalled',installedHandler);
+  return()=>{
+   window.removeEventListener('beforeinstallprompt',handler);
+   window.removeEventListener('appinstalled',installedHandler);
+  };
+ },[]);
+
+ useEffect(()=>{
+  if(loggedIn&&!standalone&&!ios&&installEvent&&localStorage.getItem(INSTALL_KEY)!=='1'){
+   setMode('install');
+   setShow(true);
+  }
+ },[loggedIn,standalone,ios,installEvent]);
+
  useEffect(()=>{
   let cancelled=false;
   let cleanupListeners=()=>{};
@@ -78,9 +104,13 @@ export default function PWAInstallPrompt(){
     }
 
     if(userLoggedIn){
-     // Browser sessions never ask for notification permission or register push subscriptions.
+     if(!installed){
+      if(localStorage.getItem(INSTALL_KEY)==='1')return;
+      setMode(onIOS?'ios-install':'install');
+      if(onIOS)setShow(true);
+      return;
+     }
      // Push notifications are enabled only from the installed PWA.
-     if(!installed)return;
      if(onIOS&&!iosPushOK){
       setMode('ios-unsupported');
       setShow(true);
@@ -99,26 +129,8 @@ export default function PWAInstallPrompt(){
      return;
     }
 
-    if(installed||localStorage.getItem(INSTALL_KEY)==='1')return;
-    setMode(onIOS?'ios-install':'install');
-    const handler=(event:Event)=>{
-     event.preventDefault();
-     setInstallEvent(event as BeforeInstallPromptEvent);
-     setShow(true);
-    };
-    const installedHandler=()=>{
-     localStorage.setItem(INSTALL_KEY,'1');
-     setShow(false);
-     setInstallEvent(null);
-    };
-    window.addEventListener('beforeinstallprompt',handler);
-    window.addEventListener('appinstalled',installedHandler);
-    const timer=window.setTimeout(()=>setShow(true),900);
-    cleanupListeners=()=>{
-     window.removeEventListener('beforeinstallprompt',handler);
-     window.removeEventListener('appinstalled',installedHandler);
-     window.clearTimeout(timer);
-    };
+    // Visitors can browse normally; installation is offered only after sign-in.
+    return;
    }catch{
     if(!cancelled){
      setMode('install');
@@ -184,7 +196,7 @@ export default function PWAInstallPrompt(){
  if(!show)return null;
  const iosInstallMode=mode==='ios-install';
  const unsupportedMode=mode==='ios-unsupported';
- const closeAllowed=!loggedIn||iosInstallMode||unsupportedMode;
+ const closeAllowed=!loggedIn||mode==='install'||iosInstallMode||unsupportedMode;
 
  return <div className="pwaInstallOverlay">
   <div className="pwaInstallCard" role="dialog" aria-modal="true" aria-label="PROVENRA install and notification prompt">
@@ -192,16 +204,16 @@ export default function PWAInstallPrompt(){
    <div className="pwaInstallIcon"><img src="/images/provenra-app-icon-v2.svg" alt="" width="56" height="56"/></div>
    <div className="pwaInstallCopy">
     <div className="eyebrow">PROVENRA</div>
-    <h3>{iosInstallMode?'Install the Academy':unsupportedMode?'Update iOS to Enable Notifications':loggedIn?'Enable Academy Notifications':'Install the Academy'}</h3>
-    <p>{iosInstallMode?'To receive notifications on iPhone/iPad, install the Academy first. In Safari, tap Share, choose Add to Home Screen, then open the new app icon and sign in.':unsupportedMode?'Push notifications on iPhone require iOS 16.4 or later and the website opened from your Home Screen.':loggedIn?'Allow notifications to receive new lessons and course announcements on your device.':'Install PROVENRA on your device for quick access. You can enable notifications after signing in.'}</p>
+    <h3>{iosInstallMode||mode==='install'?'Install the Academy':unsupportedMode?'Update iOS to Enable Notifications':'Enable Academy Notifications'}</h3>
+    <p>{iosInstallMode?'To receive notifications on iPhone/iPad, install the Academy first. In Safari, tap Share, choose Add to Home Screen, then open the new app icon and sign in.':mode==='install'?'Install PROVENRA on your device for quick access to your academy.':unsupportedMode?'Push notifications on iPhone require iOS 16.4 or later and the website opened from your Home Screen.':'Allow notifications to receive new lessons and course announcements on your device.'}</p>
     {iosInstallMode&&<p className="pwaInstallHint">Safari: <b>Share → Add to Home Screen → Add</b>. If you do not see this option, open the site in Safari rather than an in-app browser.</p>}
     {message&&<p className="pwaInstallHint">{message}</p>}
    </div>
    <div className="pwaInstallActions">
-    {!loggedIn&&installEvent&&<button className="btn primary" onClick={install} disabled={busy}>{busy?'Installing…':'Install App'}</button>}
+    {loggedIn&&mode==='install'&&installEvent&&<button className="btn primary" onClick={install} disabled={busy}>{busy?'Installing…':'Install App'}</button>}
     {loggedIn&&mode==='notifications'&&<button className="btn primary" onClick={enableNotifications} disabled={busy}>{busy?'Enabling…':'Enable Notifications'}</button>}
     {loggedIn&&mode==='notifications'&&message&&<button className="btn primary" onClick={enableNotifications} disabled={busy}>{busy?'Checking…':'Try Again'}</button>}
-    {(iosInstallMode||unsupportedMode||(!loggedIn&&ios&&!installEvent))&&<button className="btn primary" onClick={complete}>Got it</button>}
+    {(iosInstallMode||unsupportedMode)&&<button className="btn primary" onClick={complete}>Got it</button>}
    </div>
   </div>
  </div>;
