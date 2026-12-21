@@ -5,6 +5,7 @@ import {useEffect,useState} from 'react';
 type BeforeInstallPromptEvent=Event&{prompt:()=>Promise<void>;userChoice:Promise<{outcome:'accepted'|'dismissed'}>};
 type PromptMode='install'|'notifications'|'ios-install'|'ios-unsupported';
 const INSTALL_KEY='msa_pwa_install_required_v2';
+const NOTIFICATIONS_DISMISSED_KEY='provenra_notifications_dismissed_v1';
 
 function isIOSDevice(){
  const ua=navigator.userAgent.toLowerCase();
@@ -35,6 +36,7 @@ export default function PWAInstallPrompt(){
  const [iosPushSupported,setIosPushSupported]=useState(true);
  const [busy,setBusy]=useState(false);
  const [message,setMessage]=useState('');
+ const [recoveryRequired,setRecoveryRequired]=useState(false);
  const [loggedIn,setLoggedIn]=useState(false);
  const [mode,setMode]=useState<PromptMode>('install');
 
@@ -124,6 +126,7 @@ export default function PWAInstallPrompt(){
        if(response.ok)return;
       }
      }
+     if(localStorage.getItem(NOTIFICATIONS_DISMISSED_KEY)==='1')return;
      setMode('notifications');
      setShow(true);
      return;
@@ -143,6 +146,12 @@ export default function PWAInstallPrompt(){
  },[]);
 
  const complete=()=>{setShow(false);setInstallEvent(null);};
+ const dismissNotifications=()=>{
+  localStorage.setItem(NOTIFICATIONS_DISMISSED_KEY,'1');
+  setRecoveryRequired(false);
+  setMessage('');
+  setShow(false);
+ };
  const install=async()=>{
   if(!installEvent)return;
   setBusy(true);
@@ -158,6 +167,7 @@ export default function PWAInstallPrompt(){
  const enableNotifications=async()=>{
   setBusy(true);
   setMessage('');
+  setRecoveryRequired(false);
   try{
    const standaloneNow=isStandalone();
    if(!standaloneNow){
@@ -176,14 +186,13 @@ export default function PWAInstallPrompt(){
     return;
    }
    if(Notification.permission==='denied'){
-    setMessage('Notifications are blocked by your browser. Open your browser or device settings, allow notifications for this site or installed app, then reopen PROVENRA and try again.');
+    setRecoveryRequired(true);
     return;
    }
    const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
    if(permission!=='granted'){
-    setMessage(permission==='denied'
-     ?'Notifications were blocked. Open your browser or device settings, allow notifications for PROVENRA, then reopen the app.'
-     :'Notifications were not allowed. You can enable them later from your browser or device settings.');
+    if(permission==='denied')setRecoveryRequired(true);
+    else setMessage('Notifications were not allowed. You can enable them later from your browser or device settings.');
     return;
    }
    const reg=await Promise.race([
@@ -223,12 +232,26 @@ export default function PWAInstallPrompt(){
     <h3>{iosInstallMode||mode==='install'?'Install the Academy':unsupportedMode?'Update iOS to Enable Notifications':'Enable Academy Notifications'}</h3>
     <p>{iosInstallMode?'To receive notifications on iPhone/iPad, install the Academy first. In Safari, tap Share, choose Add to Home Screen, then open the new app icon and sign in.':mode==='install'?'Install PROVENRA on your device for quick access to your academy.':unsupportedMode?'Push notifications on iPhone require iOS 16.4 or later and the website opened from your Home Screen.':'Allow notifications to receive new lessons and course announcements on your device.'}</p>
     {iosInstallMode&&<p className="pwaInstallHint">Safari: <b>Share → Add to Home Screen → Add</b>. If you do not see this option, open the site in Safari rather than an in-app browser.</p>}
-    {message&&<p className="pwaInstallHint">{message}</p>}
+    {recoveryRequired&&<div className="pwaInstallHint" role="status">
+     <p>We couldn't enable notifications automatically.</p>
+     <p>Please try the following:</p>
+     <ol>
+      <li>Open your device's App Settings.</li>
+      <li>Select PROVENRA.</li>
+      <li>Choose Storage → Clear All Data.</li>
+      <li>Open PROVENRA again and sign in.</li>
+      <li>Tap Enable Notifications and select Allow.</li>
+     </ol>
+     <p>Your courses, certificates, and account information are safely stored on our servers and will not be deleted.</p>
+     <p>You will only need to sign in again.</p>
+    </div>}
+    {message&&!recoveryRequired&&<p className="pwaInstallHint">{message}</p>}
    </div>
    <div className="pwaInstallActions">
     {loggedIn&&mode==='install'&&installEvent&&<button className="btn primary" onClick={install} disabled={busy}>{busy?'Installing…':'Install App'}</button>}
     {loggedIn&&mode==='notifications'&&<button className="btn primary" onClick={enableNotifications} disabled={busy}>{busy?'Enabling…':'Enable Notifications'}</button>}
     {loggedIn&&mode==='notifications'&&message&&Notification.permission!=='denied'&&<button className="btn primary" onClick={enableNotifications} disabled={busy}>{busy?'Checking…':'Try Again'}</button>}
+    {loggedIn&&mode==='notifications'&&<button className="btn" type="button" onClick={dismissNotifications}>Don't Show Notifications Again</button>}
     {(iosInstallMode||unsupportedMode)&&<button className="btn primary" onClick={complete}>Got it</button>}
    </div>
   </div>
