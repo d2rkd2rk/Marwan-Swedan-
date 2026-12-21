@@ -172,9 +172,15 @@ export default function PWAInstallPrompt(){
     setMessage('Notifications are not supported by this installed app on this device.');
     return;
    }
+   if(Notification.permission==='denied'){
+    setMessage('Notifications are blocked by your browser. Open your browser or device settings, allow notifications for this site or installed app, then reopen PROVENRA and try again.');
+    return;
+   }
    const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
    if(permission!=='granted'){
-    setMessage('Notifications were not allowed. You can continue using PROVENRA without them.');
+    setMessage(permission==='denied'
+     ?'Notifications were blocked. Open your browser or device settings, allow notifications for PROVENRA, then reopen the app.'
+     :'Notifications were not allowed. You can enable them later from your browser or device settings.');
     return;
    }
    const reg=await navigator.serviceWorker.ready;
@@ -212,7 +218,7 @@ export default function PWAInstallPrompt(){
    <div className="pwaInstallActions">
     {loggedIn&&mode==='install'&&installEvent&&<button className="btn primary" onClick={install} disabled={busy}>{busy?'Installing…':'Install App'}</button>}
     {loggedIn&&mode==='notifications'&&<button className="btn primary" onClick={enableNotifications} disabled={busy}>{busy?'Enabling…':'Enable Notifications'}</button>}
-    {loggedIn&&mode==='notifications'&&message&&<button className="btn primary" onClick={enableNotifications} disabled={busy}>{busy?'Checking…':'Try Again'}</button>}
+    {loggedIn&&mode==='notifications'&&message&&Notification.permission!=='denied'&&<button className="btn primary" onClick={enableNotifications} disabled={busy}>{busy?'Checking…':'Try Again'}</button>}
     {(iosInstallMode||unsupportedMode)&&<button className="btn primary" onClick={complete}>Got it</button>}
    </div>
   </div>
