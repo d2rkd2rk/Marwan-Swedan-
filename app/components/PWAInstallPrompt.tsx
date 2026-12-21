@@ -117,11 +117,7 @@ export default function PWAInstallPrompt(){
       return;
      }
      if('Notification' in window&&'PushManager' in window&&Notification.permission==='granted'){
-      const reg=await Promise.race([
-    navigator.serviceWorker.ready,
-    new Promise<never>((_,reject)=>window.setTimeout(()=>reject(new Error('PROVENRA is taking too long to start its notification service. Close and reopen the installed app, then try again.')),12000))
-   ]);
-   if(!reg.active)throw new Error('The notification service is not active yet. Close and reopen PROVENRA, then try again.');
+        const reg=await navigator.serviceWorker.ready;
       const sub=await reg.pushManager.getSubscription();
       if(sub){
        const response=await fetch('/api/push/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...sub.toJSON(),isStandalone:true})});
@@ -190,7 +186,11 @@ export default function PWAInstallPrompt(){
      :'Notifications were not allowed. You can enable them later from your browser or device settings.');
     return;
    }
-   const reg=await navigator.serviceWorker.ready;
+   const reg=await Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<never>((_,reject)=>window.setTimeout(()=>reject(new Error('PROVENRA is taking too long to start its notification service. Close and reopen the installed app, then try again.')),12000))
+   ]);
+   if(!reg.active)throw new Error('The notification service is not active yet. Close and reopen PROVENRA, then try again.');
    const config=await fetch('/api/push/config',{cache:'no-store'}).then(async response=>{
     if(!response.ok)throw new Error('Could not load notification settings.');
     return response.json();
