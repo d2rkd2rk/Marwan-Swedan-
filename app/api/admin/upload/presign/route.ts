@@ -43,13 +43,19 @@ export async function POST(request:Request){
 
   const {Bucket,client}=storage();
   const namespace=String(b.namespace||'courses').trim();
-  if(namespace!=='courses'&&namespace!=='course-thumbnails'&&namespace!=='path-thumbnails')return NextResponse.json({error:'Invalid upload namespace.'},{status:400});
+  if(namespace!=='courses'&&namespace!=='course-thumbnails'&&namespace!=='path-thumbnails'&&namespace!=='email-attachments')return NextResponse.json({error:'Invalid upload namespace.'},{status:400});
+  if(namespace==='email-attachments'){
+    const emailAllowed=new Set(['image/jpeg','image/png','image/webp','image/gif','image/avif','application/pdf','application/zip','application/x-zip-compressed','text/plain','text/markdown','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation']);
+    if(user.role!=='admin')return NextResponse.json({error:'Forbidden'},{status:403});
+    if(!emailAllowed.has(type))return NextResponse.json({error:'This file type is not allowed for email attachments.'},{status:400});
+    if(!Number.isFinite(size)||size<=0||size>10_000_000)return NextResponse.json({error:'Email attachments must be 10 MB or smaller.'},{status:400});
+  }
   const courseId=String(b.courseId||'uploads').replace(/[^a-zA-Z0-9_-]/g,'')||'uploads';
   if(user.role==='instructor'){
     if(namespace!=='courses'||!type.startsWith('video/'))return NextResponse.json({error:'Instructors can upload course videos only.'},{status:403});
     if(!(await instructorHasCourse(user.id,courseId)))return NextResponse.json({error:'You are not assigned to this course.'},{status:403});
   }
-  const key=`${namespace}/${courseId}/${crypto.randomUUID()}-${name.replace(/[^a-zA-Z0-9._-]/g,'-')}`;
+  const key=namespace==='email-attachments'?`email-attachments/${user.id}/${crypto.randomUUID()}-${name.replace(/[^a-zA-Z0-9._-]/g,'-')}`:`${namespace}/${courseId}/${crypto.randomUUID()}-${name.replace(/[^a-zA-Z0-9._-]/g,'-')}`;
   try {
     await client.send(new PutBucketCorsCommand({
       Bucket,
