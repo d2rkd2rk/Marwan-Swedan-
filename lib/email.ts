@@ -71,7 +71,6 @@ export async function sendBulkEmail(recipients: string[], subject: string, text:
 export type EmailAttachment = {
   filename: string;
   content: string;
-  content_type: string;
 };
 
 export async function sendEmailWithAttachments(to: string, subject: string, text: string, attachments: EmailAttachment[]) {

@@ -109,8 +109,7 @@ export async function POST(request: Request) {
       attachments.push({
         filename:item.name,
         content:Buffer.from(bytes).toString('base64'),
-        content_type:item.type
-      });
+        });
     }
 
     let sent=0;
@@ -137,9 +136,10 @@ export async function POST(request: Request) {
     const unauthenticated = error?.message === 'UNAUTHENTICATED';
     const notConfigured = error?.message === 'EMAIL_NOT_CONFIGURED';
     const invalidAttachment = error?.message === 'INVALID_EMAIL_ATTACHMENT';
+    const storageNotConfigured = error?.message === 'TIGRIS_NOT_CONFIGURED';
     return NextResponse.json({
-      error: forbidden ? 'Forbidden' : unauthenticated ? 'Authentication required' : notConfigured ? 'Email delivery is not configured on the server.' : invalidAttachment ? 'One or more attachments could not be read. Please remove them and upload again.' : 'Could not send the email.',
-    }, {status: forbidden ? 403 : unauthenticated ? 401 : notConfigured ? 503 : invalidAttachment ? 400 : 500});
+      error: forbidden ? 'Forbidden' : unauthenticated ? 'Authentication required' : notConfigured ? 'Email delivery is not configured on the server.' : invalidAttachment ? 'One or more attachments could not be read. Please remove them and upload again.' : storageNotConfigured ? 'File storage is not configured on the server.' : 'Could not send the email.',
+    }, {status: forbidden ? 403 : unauthenticated ? 401 : notConfigured || storageNotConfigured ? 503 : invalidAttachment ? 400 : 500});
   } finally {
     if (cleanupClient && cleanupKeys.length) {
       await Promise.all(cleanupKeys.map(async key=>{
