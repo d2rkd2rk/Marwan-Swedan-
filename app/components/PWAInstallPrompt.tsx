@@ -117,7 +117,11 @@ export default function PWAInstallPrompt(){
       return;
      }
      if('Notification' in window&&'PushManager' in window&&Notification.permission==='granted'){
-      const reg=await navigator.serviceWorker.ready;
+      const reg=await Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<never>((_,reject)=>window.setTimeout(()=>reject(new Error('PROVENRA is taking too long to start its notification service. Close and reopen the installed app, then try again.')),12000))
+   ]);
+   if(!reg.active)throw new Error('The notification service is not active yet. Close and reopen PROVENRA, then try again.');
       const sub=await reg.pushManager.getSubscription();
       if(sub){
        const response=await fetch('/api/push/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...sub.toJSON(),isStandalone:true})});
@@ -159,10 +163,13 @@ export default function PWAInstallPrompt(){
   setBusy(true);
   setMessage('');
   try{
-   if(!standalone){
-    complete();
+   const standaloneNow=isStandalone();
+   if(!standaloneNow){
+    setStandalone(false);
+    setMessage('PROVENRA is not detecting this window as the installed app. Close this window and open PROVENRA from its Home Screen icon, then enable notifications again.');
     return;
    }
+   setStandalone(true);
    if(ios&&!iosPushSupported){
     setMode('ios-unsupported');
     setMessage('Web Push on iPhone requires iOS 16.4 or later. Update iOS to enable notifications.');
@@ -192,7 +199,10 @@ export default function PWAInstallPrompt(){
    let sub=await reg.pushManager.getSubscription();
    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:applicationServerKey(config.publicKey)});
    const response=await fetch('/api/push/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...sub.toJSON(),isStandalone:true})});
-   if(!response.ok)throw new Error('The installed app could not be registered for notifications. Please try again.');
+   if(!response.ok){
+    const result=await response.json().catch(()=>null);
+    throw new Error(result?.error||`Could not save notification registration (HTTP ${response.status}). Please try again.`);
+   }
    complete();
   }catch(error){
    setMessage(error instanceof Error?error.message:'Could not enable notifications.');
