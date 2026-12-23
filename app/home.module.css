@@ -116,3 +116,30 @@
 .heroCinematic .heroImg{height:100%!important;max-height:760px;object-fit:cover;object-position:center top}
 @media(max-width:900px){.heroCinematic{height:auto!important;min-height:0;grid-template-columns:minmax(0,1fr);padding-bottom:58px;overflow:hidden}.heroCinematic .copy{padding:96px 0 12px}.heroCinematic .heroArt{height:clamp(340px,62vw,520px)!important;grid-row:auto}.heroCinematic .heroImg{height:100%!important;max-height:560px;object-fit:contain;object-position:center bottom}.heroCinematic .heroTitle{font-size:clamp(54px,11vw,84px)!important}.heroCinematic .heroBottom{bottom:18px}}
 @media(max-width:560px){.heroCinematic{min-height:0;padding-bottom:54px}.heroCinematic .copy{padding:82px 0 8px}.heroCinematic .heroTitle{font-size:clamp(46px,15vw,72px)!important;letter-spacing:-.07em!important}.heroCinematic .heroLead{font-size:12px!important;line-height:1.7!important}.heroCinematic .actions{gap:8px;flex-wrap:wrap}.heroCinematic .actions .btn{padding:10px 13px;font-size:10px}.heroCinematic .heroArt{height:clamp(300px,100vw,390px)!important}.heroCinematic .heroImg{max-height:430px}.heroCinematic .heroFrame{right:0;bottom:7%;font-size:7px}.heroCinematic .heroBottom{bottom:12px;gap:9px;font-size:7px}}
+
+
+/* PROVENRA landing hero — portrait-free full-width composition */
+.heroCinematic{display:block;min-height:clamp(650px,calc(100svh - 74px),860px);height:auto!important;position:relative;isolation:isolate}
+.heroCinematic:before{background:radial-gradient(ellipse at 78% 48%,rgba(210,180,119,.13),transparent 42%),linear-gradient(90deg,#0a1016 0%,rgba(10,16,22,.97) 42%,rgba(10,16,22,.55) 100%)}
+.heroCinematic .copy{width:min(1100px,100%);min-height:clamp(650px,calc(100svh - 74px),860px);margin:0 auto;padding:clamp(150px,22vh,220px) 0 115px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.heroCinematic .heroTitle{font-size:clamp(64px,10vw,150px)!important;max-width:100%!important}
+.heroCinematic .heroLead{max-width:590px!important}
+.heroCinematic .actions{flex-wrap:wrap;gap:14px;margin-top:34px}
+.heroCinematic .actions .btn{padding:13px 22px;font-size:11px}
+.heroVisual{position:absolute;z-index:1;right:-2%;top:7%;width:min(59%,760px);height:82%;display:grid;place-items:center;pointer-events:none;overflow:hidden;opacity:.92;mask-image:linear-gradient(90deg,transparent 0%,black 24%,black 100%)}
+.heroOrbit{position:absolute;width:min(68vw,650px);aspect-ratio:1;border:1px solid rgba(210,180,119,.16);border-radius:50%;transform:rotate(-24deg);animation:provenraOrbit 38s linear infinite}
+.heroOrbit:before,.heroOrbit:after{content:'';position:absolute;inset:11%;border:1px solid rgba(210,180,119,.12);border-radius:50%;transform:rotate(58deg) scaleX(.72)}
+.heroOrbit:after{inset:23%;transform:rotate(-48deg) scaleX(.8);border-color:rgba(210,180,119,.2)}
+.heroOrbit span{position:absolute;width:7px;height:7px;border-radius:50%;background:#d2b477;box-shadow:0 0 18px 5px rgba(210,180,119,.35)}
+.heroOrbit span:nth-child(1){top:10%;left:23%}.heroOrbit span:nth-child(2){right:8%;top:58%;width:5px;height:5px}.heroOrbit span:nth-child(3){left:38%;bottom:4%;width:4px;height:4px}
+.heroCore{position:relative;width:clamp(120px,18vw,230px);aspect-ratio:1;border:1px solid rgba(210,180,119,.42);transform:rotate(45deg);background:linear-gradient(145deg,rgba(210,180,119,.08),rgba(10,16,22,.04));box-shadow:0 0 80px rgba(210,180,119,.1),inset 0 0 50px rgba(210,180,119,.08);animation:provenraCore 5s ease-in-out infinite}
+.heroCore:before,.heroCore:after{content:'';position:absolute;inset:15%;border:1px solid rgba(210,180,119,.32)}.heroCore:after{inset:31%;border-color:rgba(210,180,119,.55);background:rgba(210,180,119,.045)}
+.heroCore i{position:absolute;width:5px;height:5px;background:#e0c98f;border-radius:50%;box-shadow:0 0 14px 3px rgba(210,180,119,.5)}.heroCore i:nth-child(1){top:-3px;left:50%}.heroCore i:nth-child(2){right:-3px;top:50%}.heroCore i:nth-child(3){bottom:-3px;left:50%}.heroCore i:nth-child(4){left:-3px;top:50%}
+.heroVisualLabel{position:absolute;right:4%;bottom:8%;font-size:8px;letter-spacing:.2em;color:rgba(210,180,119,.7);border-right:1px solid rgba(210,180,119,.4);padding:8px 12px}
+.heroCinematic .heroBottom{left:0;right:0;bottom:25px}
+@keyframes provenraOrbit{to{transform:rotate(336deg)}}
+@keyframes provenraCore{0%,100%{transform:rotate(45deg) scale(1);opacity:.8}50%{transform:rotate(135deg) scale(1.05);opacity:1}}
+@media(max-width:1100px){.heroCinematic .copy{width:calc(100% - 40px)}}
+@media(max-width:900px){.heroCinematic{min-height:clamp(650px,calc(100svh - 64px),780px);padding-bottom:0}.heroCinematic .copy{min-height:clamp(650px,calc(100svh - 64px),780px);padding:130px 0 105px}.heroVisual{width:72%;height:70%;right:-13%;top:17%;opacity:.48}.heroOrbit{width:78vw}.heroVisualLabel{display:none}}
+@media(max-width:560px){.heroCinematic .copy{width:calc(100% - 30px);padding:120px 0 100px}.heroCinematic .heroTitle{font-size:clamp(52px,16vw,78px)!important}.heroCinematic .actions{gap:9px}.heroCinematic .actions .btn{padding:11px 14px;font-size:10px}.heroVisual{width:100%;right:-25%;top:18%;height:66%;opacity:.3}.heroOrbit{width:100vw}.heroVisualLabel{display:none}}
+@media(prefers-reduced-motion:reduce){.heroOrbit,.heroCore{animation:none!important}}
