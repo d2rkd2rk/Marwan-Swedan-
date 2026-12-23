@@ -18,15 +18,12 @@ export default function Animations(){
     .from('.heroTitle em',{y:120,opacity:0,clipPath:'inset(0 0 100% 0)',duration:1.15},'-.8')
     .from('.heroLead',{y:35,opacity:0,duration:.7},'-.65')
     .from('.hero .actions .btn',{y:25,opacity:0,stagger:.12,duration:.55},'-.45')
-    .fromTo('.heroArt',{x:80,opacity:0,scale:1.08},{x:0,opacity:1,scale:1,duration:1.25},'-.9')
-    .from('.heroFrame',{opacity:0,scale:.96,duration:.7},'-.45')
+    .fromTo('.heroVisual',{x:70,opacity:0,scale:.92},{x:0,opacity:.92,scale:1,duration:1.35},'-.9')
     .from('.heroBottom',{y:18,opacity:0,duration:.5},'-.3');
 
    if(!isTouch){
-    gsap.to('.heroImg',{scale:1.13,y:-45,ease:'none',scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:1}});
     gsap.to('.heroTitle',{y:-80,opacity:.18,ease:'none',scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:1}});
    }
-   gsap.to('.heroFrame',{y:-12,repeat:-1,yoyo:true,duration:3,ease:'sine.inOut'});
    gsap.to('.dot',{scale:1.5,opacity:.45,repeat:-1,yoyo:true,duration:1.1,ease:'sine.inOut'});
 
    gsap.to('.marqueeTrack',{xPercent:-50,ease:'none',duration:28,repeat:-1});
