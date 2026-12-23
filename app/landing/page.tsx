@@ -69,7 +69,7 @@ const featuredCerts=['LetsDefend — SOC Member','Netriders — System Operator 
 const totalCerts=44;
 const additionalCerts=['Microsoft — Azure Applied Skills (management tasks) · December 2026','Microsoft Student Ambassadors — Registered Member · December 2026','TryHackMe — 8 certificates synced from LinkedIn · December 2026','First Step into SOC — Expired · Date not provided'];
 const projects=[['ZeroTrace','Open-source network traffic monitoring and suspicious-activity detection. Random Forest classifier; 98.2% accuracy on a CICIDS2017-like dataset.'],['PASSCHK','Open-source password-strength assessment tool for Windows and Linux.'],['Artifact Hunter','Digital forensics tooling built with Python, FastAPI, Volatility and Wireshark.'],['Smart Environmental Regulation & Embedded Robotic Platform','C++ · Embedded C · Arduino.'],['Optimized Database Application Framework','JavaScript · SQL · HTML · CSS.']];
-const focus=[['01','Cybersecurity','SOC · Incident Response · Threat Hunting'],['02','Digital Forensics','Memory · PCAP · Investigation'],['03','Engineering','Python · C++ · JavaScript · SQL'],['04','Building','Academy · Teaching · Real Projects']];
+const focus=[['01','Cybersecurity','SOC · Incident Response · Threat Hunting'],['02','Digital Forensics','Memory · PCAP · Investigation'],['03','Engineering','Python · C++ · Rust'],['04','Building','Academy · Teaching · Real Projects']];
 
 export default async function Landing(){
  const user=await session();
