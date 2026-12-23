@@ -13,6 +13,7 @@ const profiles=[
 ];
 
 const experience=[
+ {period:'Sep 2026 — Present',role:'Founder & CEO',organization:'PROVENRA — Built the cybersecurity learning platform end to end (architecture, development and deployment) and teach courses covering cybersecurity, digital forensics, networking and programming.'},
  {period:'Jul 2026 — Present',role:'Security Operations Center Analyst',organization:'Alignerr'},
  {period:'Jul 2026 — Present',role:'Information Security Intern',organization:'Commercial International Bank (CIB Egypt)'},
  {period:'Jul 2026 — Present',role:'Member',organization:'International Association of Engineers (IAENG)'},
@@ -42,6 +43,10 @@ const credentials=[
  'MaharaTech — Digital Forensics and Investigations',
  'Cisco — Network Basics Certificate',
  'Cisco — Introduction to Cybersecurity',
+ 'Microsoft — Azure Applied Skills (management tasks) — December 2026',
+ 'Microsoft Student Ambassadors — Registered Member — December 2026',
+ 'TryHackMe — 8 certificates synced from LinkedIn — December 2026',
+ 'First Step into SOC — Expired (date not provided)',
 ];
 
 const linkedinCredentials=[
@@ -193,6 +198,15 @@ export default function AboutPage(){
    </section>
 
    <section className="section compact">
+    <div className="eyebrow">Teaching · التدريس</div><h2>Courses taught</h2>
+    <div className="projectGrid"><article className="projectCard"><span>PROVENRA · 10 lectures</span><h3>Digital Forensics</h3><p>Ten lectures with hands-on labs using Autopsy, FTK Imager, Volatility and Wireshark.</p></article><article className="projectCard"><span>PROVENRA</span><h3>Python Fundamentals</h3><p>Foundational Python course delivered through PROVENRA.</p></article></div>
+   </section>
+   <section className="section compact">
+    <div className="eyebrow">Languages · اللغات</div><h2>Languages</h2>
+    <div className="certRow"><div className="cert">Arabic — Native</div><div className="cert">English — C1 Advanced (EF SET 62/100)</div><div className="cert">German — In progress</div></div>
+   </section>
+
+   <section className="section compact">
     <div className="eyebrow">Technical knowledge · المهارات التقنية</div><h2>Areas of focus</h2>
     <div className="certRow">
      <div className="cert">SOC Operations · SIEM · Incident Response · Threat Hunting</div>
@@ -205,7 +219,7 @@ export default function AboutPage(){
 
    <section className="section compact">
     <div className="eyebrow">Selected credentials · الشهادات والاعتمادات</div><h2>Selected certifications</h2>
-    <p className="muted">The public portfolio currently lists 33 certifications and credentials. The following ten are highlighted here; the landing page intentionally keeps this short selection.</p>
+    <p className="muted">The public portfolio currently lists 44 certifications and credentials (including eight TryHackMe certificates synced from LinkedIn). The following ten are highlighted here; the landing page intentionally keeps this short selection.</p>
     <div className="certRow">{credentials.map(item=><div className="cert" key={item}>{item}</div>)}</div>
    </section>
 
