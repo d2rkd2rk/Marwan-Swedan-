@@ -28,7 +28,7 @@ export default function Animations(){
 
    gsap.to('.marqueeTrack',{xPercent:-50,ease:'none',duration:28,repeat:-1});
 
-   gsap.utils.toArray<HTMLElement>('.focusCard,.courseCard,.experienceInteractive,.certInteractive').forEach((el,i)=>{
+   gsap.utils.toArray<HTMLElement>('[class*="focusCard"],[class*="courseCard"],[class*="experienceInteractive"],[class*="certInteractive"]').forEach((el,i)=>{
     gsap.fromTo(el,{opacity:0,y:70,rotateX:8,scale:.96},{opacity:1,y:0,rotateX:0,scale:1,duration:.9,ease:'power4.out',delay:(i%4)*.06,scrollTrigger:{trigger:el,start:'top 88%',once:true}});
    });
    gsap.utils.toArray<HTMLElement>('.sectionHead,.aboutCopy,.certTop').forEach(el=>{
@@ -52,7 +52,7 @@ export default function Animations(){
    const move=(e:MouseEvent)=>{quickX?.(e.clientX);quickY?.(e.clientY);};
    window.addEventListener('mousemove',move,{passive:true});
 
-   gsap.utils.toArray<HTMLElement>('.btn,.focusCard,.courseCard,.experienceInteractive,.certInteractive').forEach(el=>{
+   gsap.utils.toArray<HTMLElement>('.btn,[class*="focusCard"],[class*="courseCard"],[class*="experienceInteractive"],[class*="certInteractive"]').forEach(el=>{
     const qx=gsap.quickTo(el,'x',{duration:.28,ease:'power3.out'});
     const qy=gsap.quickTo(el,'y',{duration:.28,ease:'power3.out'});
     const enter=()=>{gsap.to(el,{scale:1.025,duration:.25,ease:'power2.out'});};
@@ -62,7 +62,7 @@ export default function Animations(){
     cleanups.push(()=>{el.removeEventListener('mouseenter',enter);el.removeEventListener('mouseleave',leave);el.removeEventListener('mousemove',magnetic);});
    });
 
-   gsap.utils.toArray<HTMLElement>('.certInteractive').forEach(el=>{
+   gsap.utils.toArray<HTMLElement>('[class*="certInteractive"]').forEach(el=>{
     const tilt=(e:MouseEvent)=>{const r=el.getBoundingClientRect();const rx=((e.clientY-r.top)/r.height-.5)*-5;const ry=((e.clientX-r.left)/r.width-.5)*5;gsap.to(el,{rotateX:rx,rotateY:ry,duration:.25,overwrite:true});};
     const reset=()=>gsap.to(el,{rotateX:0,rotateY:0,duration:.5});
     el.addEventListener('mousemove',tilt);el.addEventListener('mouseleave',reset);
@@ -72,16 +72,16 @@ export default function Animations(){
    gsap.utils.toArray<HTMLElement>('.heroKicker,.heroIndex,.heroLead,.heroBottom').forEach((el,i)=>{
     gsap.to(el,{x:i%2?12:-12,scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:1.4}});
    });
-   gsap.utils.toArray<HTMLElement>('.focusCard').forEach((el,i)=>{
+   gsap.utils.toArray<HTMLElement>('[class*="focusCard"]').forEach((el,i)=>{
     gsap.to(el,{y:i%2?-18:18,rotateZ:i%2?-1.2:1.2,scrollTrigger:{trigger:'.aboutStage',start:'top bottom',end:'bottom top',scrub:1.8}});
    });
-   gsap.utils.toArray<HTMLElement>('.courseCard').forEach((el,i)=>{
+   gsap.utils.toArray<HTMLElement>('[class*="courseCard"]').forEach((el,i)=>{
     gsap.to(el,{y:i%3===0?-24:i%3===1?12:-12,scrollTrigger:{trigger:'.courseStage',start:'top bottom',end:'bottom top',scrub:1.5}});
    });
-   gsap.utils.toArray<HTMLElement>('.experienceInteractive').forEach((el,i)=>{
+   gsap.utils.toArray<HTMLElement>('[class*="experienceInteractive"]').forEach((el,i)=>{
     gsap.fromTo(el,{x:i%2?-45:45},{x:0,scrollTrigger:{trigger:el,start:'top 92%',end:'top 65%',scrub:1}});
    });
-   gsap.utils.toArray<HTMLElement>('.certInteractive').forEach((el,i)=>{
+   gsap.utils.toArray<HTMLElement>('[class*="certInteractive"]').forEach((el,i)=>{
     gsap.fromTo(el,{clipPath:i%2?'inset(0 0 0 100%)':'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0%)',scrollTrigger:{trigger:el,start:'top 92%',end:'top 70%',scrub:1}});
    });
    gsap.to('.finalMark',{rotation:-8,x:35,y:-20,scrollTrigger:{trigger:'.finalStage',start:'top bottom',end:'bottom top',scrub:2}});
@@ -90,7 +90,7 @@ export default function Animations(){
    });
 
    // Hover spotlight follows each interactive surface.
-   gsap.utils.toArray<HTMLElement>('.focusCard,.courseCard,.experienceInteractive,.certInteractive').forEach(el=>{
+   gsap.utils.toArray<HTMLElement>('[class*="focusCard"],[class*="courseCard"],[class*="experienceInteractive"],[class*="certInteractive"]').forEach(el=>{
     const spot=document.createElement('span');
     spot.className='interactionSpot';
     el.appendChild(spot);
