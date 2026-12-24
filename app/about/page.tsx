@@ -100,7 +100,7 @@ const person={
   credentialCategory:'certificate'
  })),
  award:[
-  'Ranked 27th across Egypt with his team in the Global Cyber Champion digital forensics competition, and among the Top 500 competitors worldwide',
+  'Ranked Top 27 in Egypt in the Global Cyber Champion digital forensics competition','Ranked among the Top 5% worldwide in cybersecurity according to TryHackMe (24 December 2026)',
   'Ideal Student recognition, Faculty of Computer Science and Artificial Intelligence, Pharos University in Alexandria, academic year 2025/2026'
  ],
 };
@@ -191,7 +191,8 @@ export default function AboutPage(){
    <section className="section compact">
     <div className="eyebrow">Recognition · الإنجازات</div><h2>Highlights</h2>
     <div className="projectGrid">
-     <article className="projectCard"><span>Digital forensics · 2026</span><h3>Top 27 in Egypt · Top 500 worldwide</h3><p>Competed in the Global Cyber Champion competition in the digital forensics track, solving all challenges. His team ranked 27th across Egypt, and he reported an individual placement among the Top 500 competitors worldwide.</p></article>
+     <article className="projectCard"><span>Digital forensics · 2026</span><h3>Top 27 in Egypt</h3><p>Recognition in the digital forensics track of the Global Cyber Champion competition.</p></article>
+     <article className="projectCard"><span>TryHackMe · 24 December 2026</span><h3>Top 5% Worldwide in Cybersecurity</h3><p>Ranked among the top 5% of cybersecurity learners worldwide, according to TryHackMe.</p></article>
      <article className="projectCard"><span>Leadership · Sudo Academy</span><h3>Founder & Chairman</h3><p>Founded Sudo Academy and developed cybersecurity, networking, and programming curricula and practical assessment paths, mentoring more than 150 students.</p></article>
      <article className="projectCard"><span>University recognition</span><h3>Ideal Student 2025/2026</h3><p>Recognized as an Ideal Student for the 2025/2026 academic year.</p></article>
     </div>
@@ -199,7 +200,7 @@ export default function AboutPage(){
 
    <section className="section compact">
     <div className="eyebrow">Teaching · التدريس</div><h2>Courses taught</h2>
-    <div className="projectGrid"><article className="projectCard"><span>PROVENRA · 10 lectures</span><h3>Digital Forensics</h3><p>Ten lectures with hands-on labs using Autopsy, FTK Imager, Volatility and Wireshark.</p></article><article className="projectCard"><span>PROVENRA</span><h3>Python Fundamentals</h3><p>Foundational Python course delivered through PROVENRA.</p></article></div>
+    <div className="projectGrid"><article className="projectCard"><span>PROVENRA · 10 lectures</span><h3>Digital Forensics</h3><p>Ten lectures with hands-on labs using Autopsy, FTK Imager, Volatility and Wireshark.</p></article><article className="projectCard"><span>PROVENRA</span><h3>Python Fundamentals</h3><p>Foundational Python course delivered through PROVENRA.</p></article><article className="projectCard"><span>PROVENRA</span><h3>Network+</h3><p>Networking course covering core concepts and foundational network technologies.</p></article><article className="projectCard"><span>PROVENRA</span><h3>Cyber Security Foundations</h3><p>Foundational course introducing core cybersecurity concepts and security principles.</p></article><article className="projectCard"><span>PROVENRA</span><h3>C++ Fundamentals</h3><p>Foundational C++ course covering programming fundamentals and structured problem-solving.</p></article></div>
    </section>
    <section className="section compact">
     <div className="eyebrow">Languages · اللغات</div><h2>Languages</h2>
