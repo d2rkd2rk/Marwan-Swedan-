@@ -13,7 +13,7 @@ export default function CourseThumbnail({src,alt}:{src?:string|null;alt?:string;
       className={styles.image}
       src={value}
       alt={alt||''}
-      loading="eager"
+      loading="lazy"
       fetchPriority="auto"
       decoding="async"
       onLoad={()=>setLoaded(true)}
