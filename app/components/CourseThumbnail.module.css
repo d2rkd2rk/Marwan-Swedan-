@@ -13,8 +13,8 @@
 .image{
  position:absolute;inset:0;z-index:1;display:block;width:100%;height:100%;
  object-fit:cover;object-position:center;
- opacity:0;transform:scale(1.055);filter:blur(12px);
- transition:opacity .65s ease,transform 1.05s cubic-bezier(.2,.75,.25,1),filter .75s ease;
+ opacity:0;transform:scale(1.12);filter:blur(10px);
+ transition:opacity .5s ease,transform 1.1s cubic-bezier(.16,1,.3,1),filter .65s ease;
  will-change:opacity,transform,filter;
 }
 .thumbnail[data-loaded="true"] .image{opacity:1;transform:scale(1);filter:blur(0)}
@@ -26,3 +26,6 @@
  .image{transition:opacity .15s ease;transform:none;filter:none}
  .thumbnail[data-loaded="true"] .image{transform:none}
 }
+
+.thumbnail:hover .image{transform:scale(1.045)}
+@media(prefers-reduced-motion:reduce){.thumbnail:hover .image{transform:none}}
