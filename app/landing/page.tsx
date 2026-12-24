@@ -121,7 +121,7 @@ export default async function Landing(){
    </section>
    <section id="recognition" className={s.section+' '+s.profileStage}>
     <div className={s.sectionHead}><div><div className={s.label}>07 / RECOGNITION</div><h2>Highlights<span>.</span></h2></div></div>
-    <div className={s.profileGrid}><article className={s.profileCard}><span>GLOBAL CYBER CHAMPION · DIGITAL FORENSICS · 2026</span><h3>Top 27 in Egypt · Top 500 worldwide</h3><p>Recognition in the digital forensics track of the Global Cyber Champion competition.</p></article><article className={s.profileCard}><span>PHAROS UNIVERSITY</span><h3>Ideal Student 2025/2026</h3><p>Recognized as an Ideal Student at Pharos University.</p></article></div>
+    <div className={s.profileGrid}><article className={s.profileCard}><span>GLOBAL CYBER CHAMPION · DIGITAL FORENSICS · 2026</span><h3>Top 27 in Egypt</h3><p>Recognition in the digital forensics track of the Global Cyber Champion competition.</p></article><article className={s.profileCard}><span>TRYHACKME · 24 DECEMBER 2026</span><h3>Top 5% Worldwide in Cybersecurity</h3><p>Ranked among the top 5% of cybersecurity learners worldwide, according to TryHackMe.</p></article><article className={s.profileCard}><span>PHAROS UNIVERSITY</span><h3>Ideal Student 2025/2026</h3><p>Recognized as an Ideal Student at Pharos University.</p></article></div>
    </section>
    <section id="teaching" className={s.section+' '+s.profileStage}>
     <div className={s.sectionHead}><div><div className={s.label}>08 / TEACHING</div><h2>Teaching & courses<span>.</span></h2></div></div>
