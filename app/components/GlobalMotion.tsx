@@ -102,6 +102,12 @@ export default function GlobalMotion(){
     gsap.fromTo(body,{y:32,opacity:0},{y:0,opacity:1,duration:.7,stagger:.06,ease:'power3.out',scrollTrigger:{trigger:el,start:'top 76%',once:true}});
    });
 
+   gsap.utils.toArray<HTMLElement>('.courseThumbnail').forEach(el=>{
+    const image=el.querySelector<HTMLElement>('img');
+    if(!image)return;
+    gsap.fromTo(image,{scale:1.075,yPercent:3},{scale:1,yPercent:0,duration:1.05,ease:'power3.out',scrollTrigger:{trigger:el,start:'top 96%',once:true}});
+   });
+
    gsap.utils.toArray<HTMLElement>('.card,.projectCard,.course,.courseCard,.feature,.whyItem,.lesson,.accessRow,.cert,.pathCard,.pathCourseRow,.role').forEach((el,i)=>{
     gsap.fromTo(el,{y:mobile?14:22,opacity:.001,scale:1},{y:0,opacity:1,duration:mobile ? 0.45 : 0.65,ease:'power3.out',delay:mobile?0:(i%6)*.025,scrollTrigger:{trigger:el,start:'top 94%',once:true}});
    });

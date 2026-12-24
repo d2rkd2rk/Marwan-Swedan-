@@ -1,11 +1,23 @@
 'use client';
 import {useState} from 'react';
+import styles from './CourseThumbnail.module.css';
 
 export default function CourseThumbnail({src,alt}:{src?:string|null;alt?:string;category?:string}){
   const [failed,setFailed]=useState(false);
+  const [loaded,setLoaded]=useState(false);
   const value=String(src||'');
   const usable=Boolean(value)&&!failed;
-  return <div style={{position:'absolute',inset:0,width:'100%',height:'100%',overflow:'hidden',zIndex:0}}>
-    {usable&&<img src={value} alt={alt||''} loading="eager" fetchPriority="high" decoding="async" style={{display:'block',position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover',objectPosition:'center'}} onError={()=>setFailed(true)}/>}
+  return <div className={styles.thumbnail+' courseThumbnail'} data-loaded={loaded?'true':'false'} data-fallback={!usable?'true':'false'}>
+    <span className={styles.shimmer} aria-hidden="true"/>
+    {usable&&<img
+      className={styles.image}
+      src={value}
+      alt={alt||''}
+      loading="lazy"
+      fetchPriority="auto"
+      decoding="async"
+      onLoad={()=>setLoaded(true)}
+      onError={()=>{setFailed(true);setLoaded(false);}}
+    />}
   </div>;
 }
