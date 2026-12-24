@@ -1,0 +1,28 @@
+.thumbnail{
+ position:absolute;inset:0;width:100%;height:100%;overflow:hidden;
+ background:linear-gradient(135deg,#1b252c 0%,#111a21 48%,#20251f 100%);
+ isolation:isolate;
+}
+.shimmer{
+ position:absolute;inset:0;z-index:0;overflow:hidden;
+ background:linear-gradient(105deg,transparent 25%,rgba(210,180,119,.055) 42%,rgba(246,242,233,.10) 50%,rgba(210,180,119,.055) 58%,transparent 75%);
+ background-size:220% 100%;
+ animation:thumbnailShimmer 1.8s ease-in-out infinite;
+ transition:opacity .45s ease;
+}
+.image{
+ position:absolute;inset:0;z-index:1;display:block;width:100%;height:100%;
+ object-fit:cover;object-position:center;
+ opacity:0;transform:scale(1.055);filter:blur(12px);
+ transition:opacity .65s ease,transform 1.05s cubic-bezier(.2,.75,.25,1),filter .75s ease;
+ will-change:opacity,transform,filter;
+}
+.thumbnail[data-loaded="true"] .image{opacity:1;transform:scale(1);filter:blur(0)}
+.thumbnail[data-loaded="true"] .shimmer{opacity:0;animation:none}
+.thumbnail[data-fallback="true"] .shimmer{opacity:.35;animation:none;background:radial-gradient(ellipse at 70% 25%,rgba(210,180,119,.14),transparent 48%)}
+@keyframes thumbnailShimmer{0%{background-position:120% 0}100%{background-position:-120% 0}}
+@media(prefers-reduced-motion:reduce){
+ .shimmer{animation:none}
+ .image{transition:opacity .15s ease;transform:none;filter:none}
+ .thumbnail[data-loaded="true"] .image{transform:none}
+}
